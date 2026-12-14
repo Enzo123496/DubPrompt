@@ -43,9 +43,24 @@ Raccourcis : **Espace** play/stop, **1 à 8** solo d'un pad, **V** variation, **
 - Sans `GEMINI_API_KEY`, les recettes sont produites par le générateur local (25 genres, 10 ambiances).
 - Sans `MONGODB_URI`, tout marche sauf les comptes et la sauvegarde des compositions.
 
+## Mise en ligne (production)
+
+En production, **un seul serveur Node** sert l'API et le site Angular compilé, à la même adresse
+(pas de CORS ni de proxy). Depuis la racine du projet :
+
+```bash
+npm run build   # installe backend + frontend et compile Angular
+npm start       # lance Express, qui sert /api et le site sur $PORT
+```
+
+Le fichier `render.yaml` décrit ce déploiement pour [Render](https://render.com) (Blueprint) :
+build, démarrage, contrôle de santé sur `/api/health`, et redéploiement à chaque `git push`.
+Les secrets (`MONGODB_URI`, `GEMINI_API_KEY`) se saisissent dans le tableau de bord, jamais dans Git.
+Le site est servi en HTTPS, ce qui est obligatoire pour que le navigateur autorise la webcam (mode scène).
+
 ## Tests
 
-Backend (20 tests node:test, sans MongoDB ni Gemini) :
+Backend (22 tests node:test, sans MongoDB ni Gemini) :
 
 ```bash
 cd backend

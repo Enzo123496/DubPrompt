@@ -1,3 +1,4 @@
+import path from "node:path";
 import express from "express";
 import mongoose from "mongoose";
 import { Composition } from "./models/Composition.js";
@@ -44,8 +45,11 @@ function compositionFields(body) {
  * server.js l'utilise pour de vrai, les tests pour l'appeler sur un port libre.
  * Express 5 transmet automatiquement les erreurs des fonctions async au
  * gestionnaire d'erreurs : pas besoin de try/catch dans chaque route.
+ *
+ * staticDir : dossier du site Angular compilé (ng build). En production, un seul
+ * serveur sert donc l'API et le site, à la même adresse : pas de CORS ni de proxy.
  */
-export function createApp() {
+export function createApp({ staticDir } = {}) {
   const app = express();
 
   app.use((req, res, next) => {
@@ -168,6 +172,20 @@ export function createApp() {
     console.log(`[compositions] Supprimée : ${composition.id}`);
     res.status(204).end();
   });
+
+  // Une route /api inconnue reste une erreur JSON, jamais la page du site.
+  app.use("/api", (_req, res) => {
+    res.status(404).json({ message: "Route inconnue" });
+  });
+
+  if (staticDir) {
+    app.use(express.static(staticDir));
+    // Toute autre page GET renvoie l'application Angular (une seule page).
+    app.use((req, res, next) => {
+      if (req.method !== "GET") return next();
+      res.sendFile(path.join(staticDir, "index.html"));
+    });
+  }
 
   /** Gestionnaire central des erreurs. */
   app.use((error, _req, res, _next) => {

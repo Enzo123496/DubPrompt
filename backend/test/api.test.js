@@ -82,3 +82,31 @@ test("avec un jeton valide mais sans MongoDB, les compositions répondent 503", 
   const response = await fetch(base + "/api/compositions", { headers: { Authorization: `Bearer ${token}` } });
   assert.equal(response.status, 503);
 });
+
+test("une route /api inconnue répond 404 en JSON", async () => {
+  const response = await fetch(base + "/api/nexiste-pas");
+  assert.equal(response.status, 404);
+  assert.equal((await response.json()).message, "Route inconnue");
+});
+
+test("en production, le même serveur sert le site Angular", async () => {
+  const { mkdtemp, writeFile, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const dir = await mkdtemp(join(tmpdir(), "dubprompt-site-"));
+  await writeFile(join(dir, "index.html"), "<app-root></app-root>");
+  await writeFile(join(dir, "main.js"), "console.log('ok')");
+  const site = createApp({ staticDir: dir }).listen(0);
+  await new Promise((resolve) => site.once("listening", resolve));
+  const url = `http://127.0.0.1:${site.address().port}`;
+  try {
+    assert.match(await (await fetch(url + "/")).text(), /app-root/);
+    assert.match(await (await fetch(url + "/main.js")).text(), /ok/);
+    assert.match(await (await fetch(url + "/une/page")).text(), /app-root/);
+    assert.equal((await fetch(url + "/api/health")).status, 200);
+    assert.equal((await fetch(url + "/api/nexiste-pas")).status, 404);
+  } finally {
+    site.close();
+    await rm(dir, { recursive: true });
+  }
+});

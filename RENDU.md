@@ -79,7 +79,7 @@ DubPrompt/
 │   │   └── models/
 │   │       ├── User.js        compte : email unique, mot de passe haché avec bcrypt
 │   │       └── Composition.js composition sauvegardée, reliée à son auteur (ownerId)
-│   ├── test/                  tests node:test (20 tests)
+│   ├── test/                  tests node:test (22 tests)
 │   └── .env.example           clé Gemini, modèle, URI MongoDB, secret JWT
 └── frontend/
     └── src/app/
@@ -758,7 +758,7 @@ Les données sont dans les collections `users` et `compositions`.
 
 ## 8. Les tests
 
-**Backend : `npm test`, 20 tests, sans MongoDB ni Gemini.**
+**Backend : `npm test`, 22 tests, sans MongoDB ni Gemini.**
 - `recipe.test.js` : `sanitizeRecipe` borne et corrige, `parsePrompts` refuse les entrées
   invalides, la moyenne pondérée est juste (60×0,75 + 160×0,25 = 85), et le tirage pondéré
   suit les poids (avec un hasard « truqué » `() => 0` ou `() => 0.9`).

@@ -1,0 +1,13 @@
+{
+    "name": "dubprompt",
+    "version": "1.0.0",
+    "private": true,
+    "description": "Déploiement : un seul serveur Node sert l'API et le site Angular compilé",
+    "engines": {
+        "node": ">=22.12"
+    },
+    "scripts": {
+        "build": "npm ci --prefix backend --omit=dev && npm ci --prefix frontend --include=dev && npm run build --prefix frontend",
+        "start": "npm start --prefix backend"
+    }
+}

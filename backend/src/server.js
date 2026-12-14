@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import mongoose from "mongoose";
 import { createApp } from "./app.js";
 import { hasGemini } from "./gemini.js";
@@ -27,7 +29,12 @@ console.log(
     : "[startup] IA : pas de GEMINI_API_KEY, générateur local utilisé",
 );
 
-const server = createApp().listen(port, () => {
+// Le site Angular compilé, servi par le même serveur s'il existe (production).
+const staticDir = fileURLToPath(new URL("../../frontend/dist/dubprompt/browser", import.meta.url));
+const hasSite = existsSync(staticDir);
+console.log(hasSite ? `[startup] Site servi depuis ${staticDir}` : "[startup] Pas de build Angular : API seule");
+
+const server = createApp({ staticDir: hasSite ? staticDir : undefined }).listen(port, () => {
   console.log(`DubPrompt API : http://localhost:${port}/api/health`);
 });
 
