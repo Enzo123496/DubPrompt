@@ -1,0 +1,126 @@
+<div class="milkdrop">
+  <!-- La scène : c'est elle qui passe en plein écran (avec ses contrôles). -->
+  <div class="stage" #stage [class.fullscreen]="fullscreen()" [class.direct]="!isfReady()" [class.immersive]="stageMode.active()" data-stage-bg>
+    <!-- butterchurn dessine dans le canvas caché ; la chaîne ISF affiche le résultat. -->
+    <canvas #source class="source" aria-hidden="true"></canvas>
+    <canvas #canvas class="output"></canvas>
+
+    @switch (status()) {
+      @case ('loading') { <p class="overlay-msg">Chargement des visuels…</p> }
+      @case ('unsupported') { <p class="overlay-msg">Ce navigateur ne gère pas WebGL 2 : les visuels MilkDrop ne peuvent pas s'afficher.</p> }
+      @case ('error') { <p class="overlay-msg">Impossible de charger les visuels (voir la console).</p> }
+    }
+
+    @if (current(); as name) {
+      <div class="now" [class.visible]="showName()">
+        @if (split(name).author) { <small>{{ split(name).author }}</small> }
+        <b>{{ split(name).title }}</b>
+      </div>
+    }
+
+    <!-- Mode scène : webcam, mains et HUD par-dessus les visuels -->
+    @if (stageMode.active()) {
+      <app-stage-overlay />
+    }
+
+    <div class="toolbar">
+      <button type="button" class="tool" (click)="step(-1)" aria-label="Preset précédent" title="Précédent (P)">◀</button>
+      <button type="button" class="tool" (click)="random()" title="Au hasard">🎲</button>
+      <button type="button" class="tool" (click)="step(1)" aria-label="Preset suivant" title="Suivant (N)">▶</button>
+      @if (current(); as name) {
+        <button type="button" class="tool" (click)="toggleHidden(name)" title="Masquer ce preset (il ne sortira plus)">🚫</button>
+        <button
+          type="button"
+          class="tool star"
+          [class.on]="favorites().has(name)"
+          [attr.aria-pressed]="favorites().has(name)"
+          (click)="toggleFavorite(name)"
+          title="Favori"
+        >★</button>
+      }
+      <span class="spacer"></span>
+      <span class="count">{{ position() + 1 || '–' }} / {{ filtered().length }}</span>
+      <button type="button" class="tool" (click)="toggleFullscreen()" title="Plein écran (F)">
+        {{ fullscreen() ? '⤡' : '⤢' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Le menu des presets -->
+  <aside class="menu">
+    <input
+      type="text"
+      placeholder="Rechercher un preset…"
+      [value]="search()"
+      (input)="search.set(valueOf($event))"
+      aria-label="Rechercher un preset"
+    />
+    <div class="tabs" role="radiogroup" aria-label="Liste affichée">
+      @for (tab of tabs; track tab.mode) {
+        <button
+          type="button"
+          role="radio"
+          [class.selected]="mode() === tab.mode"
+          [attr.aria-checked]="mode() === tab.mode"
+          (click)="mode.set(tab.mode)"
+        >
+          {{ tab.label }} ({{ tabCount(tab.mode) }})
+        </button>
+      }
+    </div>
+
+    <ul class="list" #list>
+      @for (name of filtered(); track name) {
+        <li [class.current]="name === current()" [class.hidden]="hidden().has(name)">
+          <button type="button" class="row" (click)="select(name)" [title]="name">
+            <span class="title">{{ split(name).title }}</span>
+            @if (split(name).author) { <span class="author">{{ split(name).author }}</span> }
+          </button>
+          <button
+            type="button"
+            class="hide"
+            [class.on]="hidden().has(name)"
+            [attr.aria-pressed]="hidden().has(name)"
+            [attr.aria-label]="'Masquer : ' + name"
+            [title]="hidden().has(name) ? 'Ré-afficher' : 'Masquer'"
+            (click)="toggleHidden(name, $event)"
+          >🚫</button>
+          <button
+            type="button"
+            class="fav"
+            [class.on]="favorites().has(name)"
+            [attr.aria-pressed]="favorites().has(name)"
+            [attr.aria-label]="'Favori : ' + name"
+            (click)="toggleFavorite(name, $event)"
+          >★</button>
+        </li>
+      } @empty {
+        <li class="empty">{{ mode() === 'favorites' ? 'Aucun favori : cliquez sur ★ à côté d’un preset.' : 'Aucun preset ne correspond.' }}</li>
+      }
+    </ul>
+
+    <div class="settings">
+      <label>
+        Fondu
+        <select (change)="blendSeconds.set(+valueOf($event))">
+          <option value="0" [selected]="blendSeconds() === 0">Coupe sèche</option>
+          <option value="2.7" [selected]="blendSeconds() === 2.7">2,7 s</option>
+          <option value="6" [selected]="blendSeconds() === 6">6 s</option>
+        </select>
+      </label>
+      <label>
+        Auto
+        <select (change)="autoSeconds.set(+valueOf($event))">
+          <option value="0" [selected]="autoSeconds() === 0">Désactivé</option>
+          <option value="15" [selected]="autoSeconds() === 15">15 s</option>
+          <option value="30" [selected]="autoSeconds() === 30">30 s</option>
+          <option value="60" [selected]="autoSeconds() === 60">1 min</option>
+        </select>
+      </label>
+      <label class="check">
+        <input type="checkbox" [checked]="changeOnDrop()" (change)="changeOnDrop.set(!changeOnDrop())" />
+        Nouveau preset à chaque drop
+      </label>
+    </div>
+  </aside>
+</div>

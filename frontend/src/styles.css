@@ -1,0 +1,112 @@
+/*
+ * Thème « coucher de soleil néon » : nuit violette, rose fluo, orange sunset et cyan,
+ * l'ambiance Miami des années 80. Les couleurs sont des variables réutilisées partout.
+ */
+:root {
+  --bg: #0d0818;
+  --surface: #170f29;
+  --surface-2: #221737;
+  --border: #35264f;
+  --border-strong: #574076;
+  --text: #fdf1ff;
+  --muted: #b39cc9;
+  --accent: #ff2e88;
+  --accent-2: #ffa63d;
+  --accent-3: #2de2e6;
+  --accent-4: #9b5cff;
+  --danger: #ff4d5e;
+  /* Le dégradé du coucher de soleil, réutilisé par les boutons et le logo. */
+  --sunset: linear-gradient(120deg, #ff2e88 0%, #ff5f6d 45%, #ffa63d 100%);
+  /* Trois polices : titres, texte, et chiffres façon écran de machine. */
+  --font-display: 'Space Grotesk', Inter, system-ui, sans-serif;
+  --font-body: Inter, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  font-family: var(--font-body);
+  color: var(--text);
+  background: var(--bg);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+/* Ciel de nuit : indigo en haut, une lueur rose-orangée à l'horizon en bas. */
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(120% 60% at 50% 115%, rgba(255, 94, 109, 0.28), rgba(155, 92, 255, 0.12) 45%, transparent 70%),
+    linear-gradient(180deg, #0a0614 0%, var(--bg) 45%, #1a0b2a 100%) fixed;
+}
+
+/* Grain de bande magnétique : un bruit SVG très léger posé sur toute la page. */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0.06;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.card {
+  padding: 1.2rem;
+  /* Légèrement transparente : le fond coloré des pads transparaît. */
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 10px 30px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(12px);
+}
+
+input[type='text'],
+input[type='email'],
+input[type='password'],
+select {
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+}
+input[type='range'] { width: 100%; accent-color: var(--accent); }
+
+button {
+  padding: 0.6rem 1rem;
+  color: #fff;
+  background: var(--sunset);
+  border: 0;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+button:disabled { opacity: 0.4; cursor: default; }
+button:hover:not(:disabled):not(.ghost) { filter: brightness(1.1); box-shadow: 0 0 18px rgba(255, 46, 136, 0.45); }
+button.ghost { color: var(--text); background: transparent; border: 1px solid var(--border); font-weight: normal; text-shadow: none; }
+button.ghost:hover:not(:disabled) { border-color: var(--accent); }
+button.danger:hover:not(:disabled) { color: var(--danger); border-color: var(--danger); }
+:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+
+kbd {
+  display: inline-block;
+  min-width: 1.5em;
+  padding: 0.05rem 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.75em;
+  text-align: center;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+}
+
+.error { color: var(--danger); }
+
+/* Mode scène : l'élément que la main survole, et celui qu'elle tient (voir hand-pointer.ts). */
+.hand-hover { outline: 2px solid var(--accent-3) !important; outline-offset: 2px; }
+.hand-press { outline: 3px solid var(--accent-2) !important; outline-offset: 2px; }

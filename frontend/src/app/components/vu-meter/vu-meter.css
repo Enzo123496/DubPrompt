@@ -1,0 +1,46 @@
+:host {
+  display: flex;
+  gap: 4px;
+  height: 7rem;
+  padding: 5px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+/*
+ * Chaque colonne a deux couches :
+ * - ::before : les LED éteintes (même dégradé, très sombre) ;
+ * - ::after  : les LED allumées, coupées en haut selon --level.
+ * Le masque découpe la colonne en 14 segments séparés par un petit espace.
+ */
+.channel {
+  position: relative;
+  width: 10px;
+  --leds: linear-gradient(to top, #2de2e6 0%, #9b5cff 55%, #ff2e88 78%, #ffa63d 100%);
+  mask: repeating-linear-gradient(to top, #000 0 calc(100% / 14 - 2px), transparent calc(100% / 14 - 2px) calc(100% / 14));
+}
+.channel::before,
+.channel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--leds);
+  border-radius: 2px;
+}
+.channel::before { opacity: 0.12; }
+.channel::after {
+  clip-path: inset(calc((1 - var(--level)) * 100%) 0 0 0);
+  filter: drop-shadow(0 0 3px rgba(255, 46, 136, 0.6));
+}
+
+.peak {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--peak) * 100%);
+  height: 2px;
+  background: #fff;
+  opacity: calc(var(--peak) * 1.5);
+  z-index: 1;
+}

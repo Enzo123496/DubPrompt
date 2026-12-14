@@ -1,0 +1,30 @@
+<div class="pads">
+  @for (pad of pads(); track $index; let i = $index) {
+    <div class="pad" [class.active]="pad.weight > 0" [style.--c]="colors[i % colors.length]" [style.--w]="pad.weight">
+      <div class="orb" aria-hidden="true"></div>
+      <input
+        type="text"
+        class="name"
+        maxlength="200"
+        [value]="pad.text"
+        (input)="setText(i, valueOf($event))"
+        (change)="commitText(i)"
+        [attr.aria-label]="'Style du pad ' + (i + 1)"
+      />
+      <input
+        type="range"
+        min="0"
+        max="1"
+        step="0.05"
+        [value]="pad.weight"
+        (input)="setWeight(i, +valueOf($event))"
+        [attr.aria-label]="'Poids de ' + pad.text"
+      />
+      <div class="foot">
+        <output>{{ (pad.weight * 100).toFixed(0) }} %</output>
+        <button type="button" class="ghost small" (click)="solo(i)">Solo</button>
+      </div>
+    </div>
+  }
+</div>
+<button type="button" class="ghost" (click)="surprise()">🎲 Mélange surprise</button>

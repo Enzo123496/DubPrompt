@@ -1,0 +1,38 @@
+:host {
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  --knob: var(--accent);
+}
+
+.knob {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  cursor: ns-resize;
+  touch-action: none; /* le glissement tourne le bouton au lieu de faire défiler la page */
+}
+.knob:focus-visible { outline-offset: 3px; }
+svg { width: 100%; height: 100%; overflow: visible; }
+
+circle { fill: none; stroke-linecap: round; stroke-width: 4; }
+.track { stroke: var(--border); }
+.value {
+  stroke: var(--knob);
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--knob) 70%, transparent));
+}
+.cap {
+  fill: var(--surface-2);
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+.knob:hover .cap { stroke: var(--knob); }
+.needle { stroke: var(--text); stroke-width: 3; stroke-linecap: round; }
+
+.label { font-size: 0.8rem; }
+output {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}

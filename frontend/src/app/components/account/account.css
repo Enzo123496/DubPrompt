@@ -1,0 +1,28 @@
+:host { display: block; }
+
+.me { display: flex; align-items: center; gap: 0.7rem; }
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  flex-shrink: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--bg);
+  background: var(--sunset);
+  border-radius: 50%;
+}
+.who { flex: 1; min-width: 0; display: grid; }
+.who small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.tabs { display: flex; gap: 0.4rem; }
+.tabs button { flex: 1; }
+.tabs button.on { color: var(--accent); border-color: var(--accent); }
+.hint { margin: 0.7rem 0; font-size: 0.85rem; color: var(--muted); }
+
+form { display: grid; gap: 0.7rem; max-width: 26rem; }
+label { display: grid; gap: 0.3rem; font-size: 0.85rem; }
+label small { margin-left: 0.3rem; color: var(--muted); }
+form .error { margin: 0; font-size: 0.85rem; }
+form button[type='submit'] { justify-self: start; }

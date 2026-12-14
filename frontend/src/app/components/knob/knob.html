@@ -1,0 +1,29 @@
+<div
+  class="knob"
+  role="slider"
+  tabindex="0"
+  [attr.aria-label]="label()"
+  [attr.aria-valuemin]="min()"
+  [attr.aria-valuemax]="max()"
+  [attr.aria-valuenow]="value()"
+  [attr.aria-valuetext]="display()"
+  (pointerdown)="onPointerDown($event)"
+  (pointermove)="onPointerMove($event)"
+  (pointerup)="onPointerUp()"
+  (pointercancel)="onPointerUp()"
+  (wheel)="onWheel($event)"
+  (dblclick)="onDoubleClick()"
+  (keydown)="onKeydown($event)"
+>
+  <svg viewBox="0 0 64 64" aria-hidden="true">
+    <!-- L'arc part de 135° (en bas à gauche) et fait 270°. -->
+    <g transform="rotate(135 32 32)">
+      <circle class="track" cx="32" cy="32" [attr.r]="radius" [attr.stroke-dasharray]="sweep + ' ' + circumference" />
+      <circle class="value" cx="32" cy="32" [attr.r]="radius" [attr.stroke-dasharray]="arc()" />
+    </g>
+    <circle class="cap" cx="32" cy="32" r="19" />
+    <line class="needle" x1="32" y1="32" x2="32" y2="17" [attr.transform]="'rotate(' + angle() + ' 32 32)'" />
+  </svg>
+</div>
+<span class="label">{{ label() }}</span>
+<output>{{ display() }}</output>

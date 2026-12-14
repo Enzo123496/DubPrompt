@@ -1,0 +1,20 @@
+<div
+  class="pad"
+  [class.active]="dot()"
+  (pointerdown)="onPointerDown($event)"
+  (pointermove)="onPointerMove($event)"
+  (pointerup)="onPointerUp()"
+  (pointercancel)="onPointerUp()"
+  (lostpointercapture)="onPointerUp()"
+>
+  <span class="axis x-low">Étouffé</span>
+  <span class="axis x-high">Aigus</span>
+  <span class="axis y-high">Écho ↑</span>
+  @if (dot(); as d) {
+    <span class="cross h" [style.top.%]="d.top"></span>
+    <span class="cross v" [style.left.%]="d.left"></span>
+    <span class="dot" [style.left.%]="d.left" [style.top.%]="d.top"></span>
+  } @else {
+    <span class="hint">Touchez et glissez</span>
+  }
+</div>

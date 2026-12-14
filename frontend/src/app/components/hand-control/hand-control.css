@@ -1,0 +1,115 @@
+.hand {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 1.2rem;
+  align-items: start;
+}
+@media (max-width: 760px) { .hand { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Caméra ---------- */
+.camera {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: #000;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+}
+.camera.live { border-color: var(--accent-3); box-shadow: 0 0 24px color-mix(in srgb, var(--accent-3) 30%, transparent); }
+video, canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1); /* effet miroir */
+}
+video { opacity: 0.55; filter: saturate(0.6); }
+
+.grab-dot {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border: 2px solid var(--accent-3);
+  border-radius: 50%;
+  box-shadow: 0 0 18px var(--accent-3), inset 0 0 10px var(--accent-3);
+  pointer-events: none;
+}
+.placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.4rem;
+  padding: 1rem;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.placeholder p { margin: 0; max-width: 22rem; }
+.placeholder.error { color: var(--danger); }
+.icon { font-size: 2.5rem; }
+.hands-count {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.6rem;
+  padding: 0.15rem 0.55rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  background: rgba(0, 0, 0, 0.55);
+  border-radius: 999px;
+}
+
+/* ---------- Colonne de droite ---------- */
+.side { display: grid; gap: 0.7rem; }
+.start.stop { background: var(--surface-2); color: var(--danger); border: 1px solid var(--danger); text-shadow: none; }
+.privacy { margin: 0; font-size: 0.75rem; color: var(--muted); }
+.stage-btn { display: grid; gap: 0.1rem; padding: 0.8rem 1rem; font-size: 1rem; }
+.stage-btn small { font-size: 0.72rem; font-weight: normal; opacity: 0.9; }
+
+h3 {
+  margin: 0.4rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+h3 small { font-weight: normal; letter-spacing: normal; text-transform: none; }
+
+.gestures { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.gesture {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  text-align: left;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  font-weight: normal;
+  text-shadow: none;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+}
+.gesture:hover:not(:disabled) { filter: none; border-color: var(--accent); box-shadow: none; }
+.gesture .emoji { font-size: 1.5rem; }
+.gesture .text { display: grid; gap: 0.1rem; }
+.gesture b { font-size: 0.85rem; }
+.gesture small { font-size: 0.72rem; color: var(--muted); }
+/* Geste en cours : la carte s'allume. */
+.gesture.active {
+  border-color: var(--accent-3);
+  background: color-mix(in srgb, var(--accent-3) 15%, var(--surface-2));
+  box-shadow: 0 0 16px color-mix(in srgb, var(--accent-3) 45%, transparent);
+}
+.gesture.disabled { opacity: 0.4; }
+.gesture.disabled b { text-decoration: line-through; }
+.hint { margin: 0; font-size: 0.8rem; color: var(--accent-2); }
+
+/* Mode scène : la caméra est déjà en fond, l'aperçu est inutile. */
+:host-context(.stage-mode) .hand { grid-template-columns: minmax(0, 1fr); }
+:host-context(.stage-mode) .camera, :host-context(.stage-mode) .stage-btn { display: none; }

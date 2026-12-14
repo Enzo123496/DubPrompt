@@ -1,0 +1,124 @@
+<div class="dj" [class.off]="!engine.playing()">
+  <div class="xy">
+    <app-xy-pad (move)="onXy($event)" (release)="onXyRelease()" />
+  </div>
+
+  <div class="block">
+    <h3>Kill <small>(couper une piste)</small></h3>
+    <div class="kills">
+      @for (kill of killGroups; track kill.group) {
+        <button
+          type="button"
+          class="kill"
+          [class.killed]="engine.kills()[kill.group]"
+          [attr.aria-pressed]="engine.kills()[kill.group]"
+          (click)="engine.toggleKill(kill.group)"
+        >
+          {{ kill.label }}
+        </button>
+      }
+    </div>
+
+    <h3>Loop roll <small>(maintenir)</small></h3>
+    <div class="rolls">
+      @for (roll of rolls; track roll.steps) {
+        <button
+          type="button"
+          class="hold roll"
+          [class.held]="engine.roll() === roll.steps"
+          [disabled]="!engine.playing()"
+          (pointerdown)="onPointerDown($event, rollAction(roll.steps))"
+          (pointerup)="release(rollAction(roll.steps))"
+          (pointercancel)="release(rollAction(roll.steps))"
+          (lostpointercapture)="release(rollAction(roll.steps))"
+          (keydown)="onKeydown($event, rollAction(roll.steps))"
+          (keyup)="onKeyup($event, rollAction(roll.steps))"
+        >
+          {{ roll.label }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="block fx">
+    <app-knob
+      class="dj-filter"
+      label="Filtre DJ"
+      [value]="engine.djFilter()"
+      [min]="-1"
+      [max]="1"
+      [step]="0.02"
+      [bipolar]="true"
+      [resetValue]="0"
+      [display]="filterLabel()"
+      (valueChange)="engine.setDjFilter($event)"
+    />
+
+    <div class="fx-buttons">
+      <button
+        type="button"
+        class="hold echo"
+        [class.held]="engine.throwing()"
+        [disabled]="!engine.playing()"
+        (pointerdown)="onPointerDown($event, 'echo')"
+        (pointerup)="release('echo')"
+        (pointercancel)="release('echo')"
+        (lostpointercapture)="release('echo')"
+        (keydown)="onKeydown($event, 'echo')"
+        (keyup)="onKeyup($event, 'echo')"
+      >
+        Echo throw <kbd>E</kbd>
+      </button>
+      <button
+        type="button"
+        class="hold siren"
+        [class.held]="engine.siren()"
+        [disabled]="!engine.playing()"
+        (pointerdown)="onPointerDown($event, 'siren')"
+        (pointerup)="release('siren')"
+        (pointercancel)="release('siren')"
+        (lostpointercapture)="release('siren')"
+        (keydown)="onKeydown($event, 'siren')"
+        (keyup)="onKeyup($event, 'siren')"
+      >
+        <span class="beacon" aria-hidden="true"></span> Sirène <kbd>S</kbd>
+      </button>
+    </div>
+
+    <div class="siren-type" role="radiogroup" aria-label="Type de sirène">
+      @for (type of sirenTypes; track type.value) {
+        <button
+          type="button"
+          role="radio"
+          [class.selected]="engine.sirenType() === type.value"
+          [attr.aria-checked]="engine.sirenType() === type.value"
+          (click)="engine.setSirenType(type.value)"
+        >
+          {{ type.label }}
+        </button>
+      }
+    </div>
+
+    <button
+      type="button"
+      class="build"
+      [class.armed]="engine.build() === 'armed'"
+      [class.rising]="engine.build() === 'rising'"
+      [style.--progress]="engine.buildProgress()"
+      [disabled]="!engine.playing()"
+      (click)="engine.toggleBuild()"
+    >
+      <span class="fill" aria-hidden="true"></span>
+      <span class="build-label">
+        @switch (engine.build()) {
+          @case ('armed') { Départ à la prochaine mesure… }
+          @case ('rising') { Montée {{ (engine.buildProgress() * 100).toFixed(0) }} % · annuler }
+          @default { ▲ Build-up → Drop <kbd>B</kbd> }
+        }
+      </span>
+    </button>
+  </div>
+</div>
+@if (!engine.playing()) {
+  <p class="hint">Lancez la lecture pour jouer avec les effets.</p>
+}

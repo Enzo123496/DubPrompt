@@ -1,0 +1,146 @@
+:host {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  font-size: clamp(0.8rem, 1.1vw, 1.1rem);
+}
+
+/* ---------- Webcam et mains ---------- */
+.cam, .skeleton {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1); /* miroir : on se voit comme dans une glace */
+  pointer-events: none;
+}
+/* « Écran » : seules les parties claires de la vidéo s'ajoutent aux visuels, le noir disparaît. */
+.cam { mix-blend-mode: screen; filter: grayscale(0.4) contrast(1.3) brightness(0.9); }
+
+/* ---------- Repère du pad XY ---------- */
+.xy-guide {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, transparent calc(50% - 1px), rgba(255, 255, 255, 0.12) 50%, transparent calc(50% + 1px)),
+    linear-gradient(transparent calc(50% - 1px), rgba(255, 255, 255, 0.08) 50%, transparent calc(50% + 1px));
+  opacity: 0.5;
+  transition: opacity 0.3s;
+}
+.xy-guide.grabbing { opacity: 1; }
+.axis {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: 0.8em;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+  text-shadow: 0 0 8px rgba(0, 0, 0, 0.9);
+}
+.axis.left { left: 1.2em; top: 50%; transform: translateY(-50%); }
+.axis.right { right: 1.2em; top: 50%; transform: translateY(-50%); }
+.axis.top { top: 7.5em; left: 50%; transform: translateX(-50%); }
+
+/* ---------- HUD ---------- */
+.hud {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: 4.8em 1.6em 1.4em; /* sous la barre du mode scène */
+  pointer-events: none;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85);
+}
+
+.top { grid-area: 1 / 1; justify-self: start; display: grid; gap: 0.8em; max-width: 50%; }
+/* Panneaux à gauche : les infos passent à droite. */
+.flip .top, .flip .bottom { justify-self: end; text-align: right; }
+.flip .gestures { justify-content: flex-end; }
+.live { display: flex; align-items: center; gap: 0.5em; margin: 0; font-family: var(--font-mono); font-size: 0.75em; letter-spacing: 0.2em; color: var(--muted); }
+.dot { width: 0.6em; height: 0.6em; border-radius: 50%; background: var(--border-strong); }
+.dot.on { background: var(--danger); box-shadow: 0 0 10px var(--danger); animation: blink 1.2s ease-in-out infinite; }
+h2 {
+  margin: 0.15em 0;
+  font-family: var(--font-display);
+  font-size: 2.4em;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-shadow: 0 0 24px rgba(255, 46, 136, 0.6), 0 2px 12px rgba(0, 0, 0, 0.9);
+}
+.meta { display: flex; align-items: center; gap: 0.6em; margin: 0; font-family: var(--font-mono); color: var(--muted); }
+.meta b { color: var(--accent-2); }
+.beats { display: inline-flex; gap: 0.3em; margin-left: 0.4em; }
+.beats i { width: 0.7em; height: 0.7em; border-radius: 2px; background: rgba(255, 255, 255, 0.15); }
+.beats i.on { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.beats i.one.on { background: var(--accent-2); box-shadow: 0 0 8px var(--accent-2); }
+
+.gestures { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; }
+.chip {
+  padding: 0.35em 0.8em;
+  font-size: 0.85em;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  backdrop-filter: blur(6px);
+  transition: all 0.15s;
+}
+.chip.off { opacity: 0.35; text-decoration: line-through; }
+.chip.active {
+  color: var(--bg);
+  background: var(--accent-3);
+  border-color: var(--accent-3);
+  box-shadow: 0 0 18px var(--accent-3);
+  text-shadow: none;
+}
+.hands { font-family: var(--font-mono); font-size: 0.75em; color: var(--muted); }
+
+.center-msg {
+  grid-area: 2 / 1;
+  align-self: center;
+  justify-self: center;
+  margin: 0;
+  padding: 0.7em 1.2em;
+  font-size: 1.1em;
+  background: rgba(0, 0, 0, 0.55);
+  border-radius: 10px;
+  backdrop-filter: blur(6px);
+}
+.center-msg.error { color: var(--danger); }
+
+/* Grand mot au centre pendant un geste fort */
+.big-state {
+  grid-area: 2 / 1;
+  align-self: center;
+  justify-self: center;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 6em;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  opacity: 0.85;
+  animation: pop 0.25s ease-out;
+}
+.big-state.cut { color: var(--danger); text-shadow: 0 0 40px var(--danger); }
+.big-state.siren { color: var(--accent-2); text-shadow: 0 0 40px var(--accent-2); animation: pop 0.25s ease-out, blink 0.5s steps(1) infinite; }
+.big-state.drop { color: #fff; text-shadow: 0 0 50px var(--accent), 0 0 90px var(--accent-2); }
+@keyframes pop { from { transform: scale(1.4); opacity: 0; } }
+@keyframes blink { 50% { opacity: 0.35; } }
+
+/* ---------- Bas de l'écran ---------- */
+.bottom { grid-area: 3 / 1; justify-self: start; }
+.meters { display: grid; gap: 0.6em; min-width: 16em; }
+.meter { display: grid; gap: 0.25em; }
+.label { font-family: var(--font-mono); font-size: 0.75em; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+.label b { margin-left: 0.4em; color: var(--text); }
+.track-bar { position: relative; display: block; height: 0.45em; background: rgba(255, 255, 255, 0.12); border-radius: 999px; overflow: hidden; }
+.track-bar i { position: absolute; top: 0; bottom: 0; left: 0; background: var(--accent); box-shadow: 0 0 10px var(--accent); transition: width 0.08s, left 0.08s; }
+.track-bar.bipolar::after { content: ''; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; background: rgba(255, 255, 255, 0.5); }
+.track-bar i.echo { background: var(--accent-4); box-shadow: 0 0 10px var(--accent-4); }
+.track-bar i.build { background: var(--sunset); }
+
+@media (prefers-reduced-motion: reduce) {
+  .dot.on, .big-state { animation: none !important; }
+}

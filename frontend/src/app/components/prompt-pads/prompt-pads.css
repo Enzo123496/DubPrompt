@@ -1,0 +1,71 @@
+.pads {
+  counter-reset: pad;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin-bottom: 0.8rem;
+}
+
+/* --c = couleur du pad, --w = poids (0 à 1) : l'orbe grossit et brille avec le poids. */
+.pad {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.8rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+/* Numéro du pad en haut à gauche : c'est aussi sa touche de solo au clavier. */
+.pad { position: relative; counter-increment: pad; }
+.pad::before {
+  content: counter(pad);
+  position: absolute;
+  top: 0.5rem;
+  left: 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+.pad.active::before { color: var(--c); }
+.pad.active {
+  border-color: var(--c);
+  box-shadow: 0 0 calc(var(--w) * 24px) color-mix(in srgb, var(--c) 45%, transparent);
+}
+.orb {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--c) 40%, white), var(--c) 55%, color-mix(in srgb, var(--c) 60%, black));
+  opacity: calc(0.15 + var(--w) * 0.85);
+  transform: scale(calc(0.45 + var(--w) * 0.55));
+  transition: transform 0.3s ease-out, opacity 0.15s, box-shadow 0.3s ease-out;
+}
+.pad.active .orb { box-shadow: 0 0 calc(var(--w) * 18px) var(--c); }
+/* Sur le kick, les orbes des pads actifs battent (plus fort pour les pads les plus forts). */
+:host-context(.pulse) .pad.active .orb {
+  transform: scale(calc((0.45 + var(--w) * 0.55) * (1 + var(--w) * 0.18)));
+  box-shadow: 0 0 calc(var(--w) * 32px) var(--c);
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :host-context(.pulse) .pad.active .orb { transform: scale(calc(0.45 + var(--w) * 0.55)); }
+}
+.name {
+  padding: 0.35rem 0.5rem;
+  text-align: center;
+  font-size: 0.85rem;
+}
+input[type='range'] { accent-color: var(--c); }
+.foot { display: flex; align-items: center; justify-content: space-between; }
+output { color: var(--muted); font-family: var(--font-mono); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.small { padding: 0.2rem 0.55rem; font-size: 0.75rem; }
+
+@media (max-width: 760px) {
+  .pads {
+  counter-reset: pad; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Mode scène, panneaux étroits : 2 pads par ligne, plus faciles à attraper à la main. */
+:host-context(.stage-mode:not(.stage-wide)) .pads { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -1,0 +1,43 @@
+<form class="save" (submit)="$event.preventDefault(); submit()">
+  <input
+    type="text"
+    maxlength="60"
+    placeholder="Nom de la nouvelle composition"
+    aria-label="Nom de la nouvelle composition"
+    [value]="name()"
+    (input)="setName($event)"
+  />
+  <button type="submit" [disabled]="!name().trim() || busy()">💾 Enregistrer</button>
+</form>
+
+@if (current(); as c) {
+  <p class="current">
+    <span>En cours : <b>{{ c.name }}</b></span>
+    <button type="button" class="ghost" [disabled]="busy()" (click)="update.emit(c)">↻ Mettre à jour avec la musique actuelle</button>
+  </p>
+}
+
+<ul class="list">
+  @for (composition of compositions(); track composition.id) {
+    <li [class.current]="composition.id === currentId()">
+      <div class="info">
+        <b>{{ composition.name }}</b>
+        <small>
+          {{ composition.recipe.bpm }} BPM · {{ composition.recipe.key }} ·
+          modifiée le {{ composition.updatedAt | date: 'dd/MM à HH:mm' }}
+        </small>
+      </div>
+      <div class="buttons">
+        <button type="button" class="ghost" (click)="load.emit(composition)">Charger</button>
+        <button
+          type="button"
+          class="ghost danger"
+          (click)="remove.emit(composition)"
+          [attr.aria-label]="'Supprimer ' + composition.name"
+        >✕</button>
+      </div>
+    </li>
+  } @empty {
+    <li class="empty">Aucune composition pour l'instant : donnez un nom à la musique en cours et enregistrez-la.</li>
+  }
+</ul>

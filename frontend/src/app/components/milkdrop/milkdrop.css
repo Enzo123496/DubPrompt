@@ -1,0 +1,199 @@
+.milkdrop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 1rem;
+}
+@media (max-width: 860px) {
+  .milkdrop { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- Scène ---------- */
+.stage {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #000;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  box-shadow: 0 0 40px color-mix(in srgb, var(--accent-4) 25%, transparent);
+}
+.stage.fullscreen { aspect-ratio: auto; border: 0; border-radius: 0; }
+canvas { display: block; width: 100%; height: 100%; }
+/* Le canvas de butterchurn garde sa taille (pour le rendu) mais reste invisible. */
+.source { position: absolute; inset: 0; visibility: hidden; }
+.direct .source { visibility: visible; }
+.direct .output { visibility: hidden; }
+
+.overlay-msg {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 1rem;
+  text-align: center;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+
+/* Nom du preset : apparaît en fondu à chaque changement, puis disparaît. */
+.now {
+  position: absolute;
+  top: 0.8rem;
+  left: 0.9rem;
+  right: 0.9rem;
+  display: grid;
+  gap: 0.1rem;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 0.6s, transform 0.6s;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+}
+.now.visible { opacity: 1; transform: none; }
+.now small { font-family: var(--font-mono); font-size: 0.7rem; color: var(--accent-2); text-transform: uppercase; letter-spacing: 0.08em; }
+.now b { font-family: var(--font-display); font-size: clamp(0.95rem, 2vw, 1.4rem); }
+.fullscreen .now b { font-size: 2rem; }
+/* Mode scène : la scène devient le fond plein écran de toute l'application. */
+:host-context(.stage-mode) .milkdrop { grid-template-columns: minmax(0, 1fr); }
+/*
+ * La scène est déplacée à la racine de l'application (voir milkdrop.ts) : elle n'est plus
+ * dans ce composant, donc on la cible par sa classe, sans :host-context.
+ */
+.stage.immersive {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+/* Le menu des presets n'apparaît que si le panneau « Presets MilkDrop » est ouvert. */
+:host-context(.stage-mode) .menu { display: none; }
+:host-context(.stage-open) .menu { display: flex; }
+/* Mode scène : le HUD prend le haut de l'écran, le nom du preset passe en bas au centre. */
+.immersive .toolbar { display: none; }
+.immersive .now { top: auto; bottom: 9rem; text-align: center; justify-items: center; z-index: 6; }
+
+/* Barre d'outils : visible au survol (ou au clavier), discrète le reste du temps. */
+.toolbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.6rem;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.stage:hover .toolbar, .toolbar:focus-within { opacity: 1; }
+@media (hover: none) { .toolbar { opacity: 1; } }
+.spacer { flex: 1; }
+.count { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); }
+.tool {
+  min-width: 2.2rem;
+  padding: 0.35rem 0.55rem;
+  color: var(--text);
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  font-weight: normal;
+  text-shadow: none;
+  backdrop-filter: blur(6px);
+}
+.tool:hover:not(:disabled) { filter: none; border-color: var(--accent); box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 50%, transparent); }
+.star.on { color: var(--accent-2); border-color: var(--accent-2); }
+
+/* ---------- Menu ---------- */
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-height: 0;
+}
+.tabs { display: grid; grid-template-columns: 1fr 1fr; }
+.tabs button {
+  padding: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: normal;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 0;
+  text-shadow: none;
+}
+.tabs button:first-child { border-radius: 6px 0 0 6px; }
+.tabs button + button { border-left: 0; }
+.tabs button:last-child { border-radius: 0 6px 6px 0; }
+.tabs button:hover:not(.selected) { filter: none; box-shadow: none; color: var(--text); }
+.tabs button.selected { color: #fff; background: var(--accent-4); border-color: var(--accent-4); }
+
+.list {
+  position: relative; /* repère pour faire défiler jusqu'au preset en cours */
+  flex: 1;
+  min-height: 12rem;
+  max-height: 22rem;
+  margin: 0;
+  padding: 0.25rem;
+  overflow-y: auto;
+  list-style: none;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.list li { display: flex; align-items: stretch; border-radius: 6px; }
+.list li:hover { background: var(--surface-2); }
+.list li.current {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.row {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0.05rem;
+  padding: 0.4rem 0.5rem;
+  text-align: left;
+  color: var(--text);
+  background: transparent;
+  border-radius: 6px;
+  font-weight: normal;
+  text-shadow: none;
+}
+.row:hover:not(:disabled) { filter: none; box-shadow: none; }
+.title, .author { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.title { font-size: 0.8rem; }
+.author { font-family: var(--font-mono); font-size: 0.65rem; color: var(--muted); }
+.list li.hidden .row { opacity: 0.4; text-decoration: line-through; }
+.hide {
+  padding: 0 0.3rem;
+  font-size: 0.7rem;
+  background: transparent;
+  font-weight: normal;
+  text-shadow: none;
+  opacity: 0;
+  filter: grayscale(1);
+}
+.list li:hover .hide, .hide:focus-visible, .hide.on { opacity: 0.8; }
+.hide.on { filter: none; }
+.hide:hover:not(:disabled) { box-shadow: none; filter: none; opacity: 1; }
+.fav {
+  padding: 0 0.5rem;
+  color: var(--border-strong);
+  background: transparent;
+  font-weight: normal;
+  text-shadow: none;
+}
+.fav:hover:not(:disabled) { filter: none; box-shadow: none; color: var(--accent-2); }
+.fav.on { color: var(--accent-2); }
+.empty { padding: 1rem 0.5rem; color: var(--muted); font-size: 0.8rem; }
+
+.settings { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.settings label { display: grid; gap: 0.2rem; color: var(--muted); font-size: 0.75rem; }
+.settings select { padding: 0.35rem 0.5rem; font-size: 0.8rem; }
+.settings .check { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.4rem; cursor: pointer; }
+.check input { accent-color: var(--accent); }

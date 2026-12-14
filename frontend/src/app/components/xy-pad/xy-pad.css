@@ -1,0 +1,51 @@
+:host { display: block; }
+
+.pad {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  cursor: crosshair;
+  touch-action: none; /* le doigt pilote le pad au lieu de faire défiler la page */
+  user-select: none;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  /* Quadrillage façon écran d'oscilloscope, sur un dégradé étouffé → aigus. */
+  background:
+    linear-gradient(var(--border) 1px, transparent 1px) 0 0 / 12.5% 12.5%,
+    linear-gradient(90deg, var(--border) 1px, transparent 1px) 0 0 / 12.5% 12.5%,
+    linear-gradient(90deg, color-mix(in srgb, var(--accent-4) 25%, var(--bg)), var(--bg) 50%, color-mix(in srgb, var(--accent-3) 22%, var(--bg)));
+  transition: box-shadow 0.2s, border-color 0.2s;
+}
+.pad.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 45%, transparent), inset 0 0 30px color-mix(in srgb, var(--accent) 15%, transparent);
+}
+
+.axis, .hint {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  pointer-events: none;
+}
+.x-low { left: 0.5rem; bottom: 0.4rem; }
+.x-high { right: 0.5rem; bottom: 0.4rem; }
+.y-high { left: 50%; top: 0.4rem; transform: translateX(-50%); }
+.hint { inset: 0; display: grid; place-items: center; font-size: 0.75rem; }
+
+.cross { position: absolute; background: color-mix(in srgb, var(--accent) 55%, transparent); pointer-events: none; }
+.cross.h { left: 0; right: 0; height: 1px; }
+.cross.v { top: 0; bottom: 0; width: 1px; }
+
+.dot {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #fff, var(--accent) 45%, var(--accent-2));
+  box-shadow: 0 0 20px var(--accent), 0 0 40px color-mix(in srgb, var(--accent-2) 60%, transparent);
+  pointer-events: none;
+}

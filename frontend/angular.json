@@ -1,0 +1,47 @@
+{
+    "version": 1,
+    "projects": {
+        "dubprompt": {
+            "projectType": "application",
+            "root": "",
+            "sourceRoot": "src",
+            "architect": {
+                "build": {
+                    "builder": "@angular/build:application",
+                    "options": {
+                        "browser": "src/main.ts",
+                        "tsConfig": "tsconfig.app.json",
+                        "styles": ["src/styles.css"],
+                        "assets": [
+                            {
+                                "glob": "vision_wasm_internal.{js,wasm}",
+                                "input": "node_modules/@mediapipe/tasks-vision/wasm",
+                                "output": "mediapipe/wasm"
+                            }
+                        ],
+                        "allowedCommonJsDependencies": ["automation-events", "butterchurn", "butterchurn-presets"]
+                    }
+                },
+                "serve": {
+                    "builder": "@angular/build:dev-server",
+                    "configurations": {
+                        "development": {
+                            "buildTarget": "dubprompt:build"
+                        }
+                    },
+                    "defaultConfiguration": "development"
+                },
+                "test": {
+                    "builder": "@angular/build:unit-test",
+                    "options": {
+                        "tsConfig": "tsconfig.spec.json",
+                        "buildTarget": "dubprompt:build"
+                    }
+                }
+            }
+        }
+    },
+    "cli": {
+        "analytics": false
+    }
+}

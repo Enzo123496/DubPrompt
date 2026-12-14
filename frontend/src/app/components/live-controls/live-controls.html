@@ -1,0 +1,30 @@
+<div class="selects">
+  @for (choice of choices; track choice.field) {
+    <label>
+      {{ choice.label }}
+      <select (change)="setChoice(choice.field, $event)">
+        @for (option of choice.options; track option.value) {
+          <option [value]="option.value" [selected]="option.value === recipe()[choice.field]">{{ option.label }}</option>
+        }
+      </select>
+    </label>
+  }
+</div>
+
+<div class="knobs">
+  @for (slider of sliders; track slider.field) {
+    <app-knob
+      [label]="slider.label"
+      [value]="recipe()[slider.field]"
+      [min]="slider.min"
+      [max]="slider.max"
+      [step]="slider.step"
+      [display]="display(slider.field)"
+      (valueChange)="setNumber(slider.field, $event)"
+    />
+  }
+</div>
+<div class="tap">
+  <button type="button" class="ghost" (click)="tap.emit()">Tap tempo</button>
+  <small>Tapez en rythme (ou la touche <kbd>T</kbd>). Tournez les boutons en glissant vers le haut ou le bas.</small>
+</div>

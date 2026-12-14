@@ -1,0 +1,62 @@
+.grid { overflow-x: auto; }
+.row {
+  display: grid;
+  grid-template-columns: 4.5rem repeat(16, minmax(18px, 1fr));
+  gap: 4px;
+  margin-bottom: 4px;
+  min-width: 420px;
+}
+.label { align-self: center; color: var(--muted); font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; }
+
+/*
+ * Les cases sont des LED : --led est leur couleur.
+ * Éteinte : sombre. Allumée : couleur + halo. Sous la tête de lecture : flash blanc,
+ * qui s'éteint en douceur (transition seulement à la sortie de .now).
+ */
+.cell {
+  --led: var(--accent);
+  height: 28px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--bg);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.3);
+  transition: background 0.25s, box-shadow 0.25s, filter 0.25s;
+}
+.cell.note { --led: var(--accent-2); }
+.cell.note.lead { --led: var(--accent-3); }
+.cell.beat { border-color: var(--border-strong); }
+button.cell:hover { border-color: var(--led); }
+.cell.on {
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--led) 60%, white), var(--led) 70%);
+  border-color: var(--led);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--led) 55%, transparent), inset 0 -2px 0 rgba(0, 0, 0, 0.2);
+}
+/* Colonne en cours : les cases éteintes s'éclairent un peu, les allumées flashent. */
+.cell.now { background: color-mix(in srgb, var(--surface-2) 70%, var(--text)); transition: none; }
+.cell.now.on {
+  filter: brightness(1.5);
+  box-shadow: 0 0 18px var(--led), 0 0 4px white;
+  transition: none;
+}
+.chords { margin: 0.8rem 0 0; color: var(--muted); font-size: 0.9rem; }
+.degree {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.5rem;
+  font-family: var(--font-mono);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+.degree.current {
+  color: var(--bg);
+  background: var(--accent-2);
+  border-color: var(--accent-2);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent-2) 60%, transparent);
+}

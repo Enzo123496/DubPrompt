@@ -1,0 +1,41 @@
+<div class="grid" aria-label="Séquenceur 16 pas">
+  @for (row of rows; track row.track) {
+    <div class="row">
+      <span class="label">{{ row.label }}</span>
+      @for (cell of cells(recipe()[row.track]); track $index; let i = $index) {
+        <button
+          type="button"
+          class="cell"
+          [class.on]="cell === 'x'"
+          [class.now]="i === step()"
+          [class.beat]="i % 4 === 0"
+          [attr.aria-pressed]="cell === 'x'"
+          [attr.aria-label]="row.label + ', pas ' + (i + 1)"
+          (click)="stepToggle.emit({ track: row.track, index: i })"
+        ></button>
+      }
+    </div>
+  }
+
+  @for (row of melodicRows; track row.track) {
+    <div class="row">
+      <span class="label">{{ row.label }}</span>
+      @for (cell of cells(recipe()[row.track]); track $index; let i = $index) {
+        <span
+          class="cell note"
+          [class.lead]="row.track === 'lead'"
+          [class.on]="cell !== '.'"
+          [class.now]="i === step()"
+          [class.beat]="i % 4 === 0"
+        >{{ cell === '.' ? '' : cell }}</span>
+      }
+    </div>
+  }
+</div>
+
+<p class="chords">
+  Accords :
+  @for (degree of recipe().chords; track $index) {
+    <span class="degree" [class.current]="$index === bar() && step() >= 0">{{ roman(degree) }}</span>
+  }
+</p>

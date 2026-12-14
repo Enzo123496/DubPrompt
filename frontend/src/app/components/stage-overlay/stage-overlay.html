@@ -1,0 +1,73 @@
+<!-- La webcam et les mains, en miroir, fondues dans les visuels -->
+<video #video class="cam" playsinline muted [style.opacity]="stageMode.cameraOpacity()"></video>
+<canvas #skeleton class="skeleton" aria-hidden="true"></canvas>
+
+<!-- Repère du pad XY : où mettre la main pour quel effet -->
+@if (tracking.enabled().grab && tracking.status() === 'on') {
+  <div class="xy-guide" [class.grabbing]="tracking.state().grab" aria-hidden="true">
+    <span class="axis left">◀ Étouffé</span>
+    <span class="axis right">Aigus ▶</span>
+    <span class="axis top">▲ Écho</span>
+  </div>
+}
+
+<div class="hud" [class.flip]="stageMode.openCount() && stageMode.side() === 'left'">
+  <!-- En haut, du côté libre : le morceau puis les gestes -->
+  <div class="top">
+  <section class="track">
+    <p class="live"><span class="dot" [class.on]="engine.playing()"></span> {{ engine.playing() ? 'EN DIRECT' : 'EN PAUSE' }}</p>
+    <h2>{{ engine.recipe().name }}</h2>
+    <p class="meta">
+      <b>{{ engine.recipe().bpm }}</b> BPM · <b>{{ engine.recipe().key }}</b>
+      <span class="beats">
+        @for (n of [0, 1, 2, 3]; track n) {
+          <i [class.on]="beat() === n" [class.one]="n === 0"></i>
+        }
+      </span>
+    </p>
+  </section>
+
+  <section class="gestures">
+    <span class="chip" [class.off]="!tracking.enabled().grab" [class.active]="tracking.state().grab">🤏 Filtre / écho</span>
+    <span class="chip" [class.off]="!tracking.enabled().cut" [class.active]="tracking.state().cut">✊ Coupe</span>
+    <span class="chip" [class.off]="!tracking.enabled().siren" [class.active]="tracking.state().siren">🙌 Sirène</span>
+    <span class="hands">{{ tracking.state().hands }} main{{ tracking.state().hands > 1 ? 's' : '' }}</span>
+  </section>
+  </div>
+
+  <!-- Au centre : messages -->
+  @if (tracking.status() === 'loading') {
+    <p class="center-msg">Démarrage de la caméra…</p>
+  } @else if (tracking.status() === 'error') {
+    <p class="center-msg error">{{ tracking.message() }}</p>
+  } @else if (!engine.playing()) {
+    <p class="center-msg">Appuyez sur <kbd>Espace</kbd> pour lancer la musique</p>
+  }
+  @if (cut()) {
+    <p class="big-state cut">COUPE</p>
+  } @else if (engine.siren()) {
+    <p class="big-state siren">SIRÈNE</p>
+  } @else if (engine.dropFlash()) {
+    <p class="big-state drop">DROP</p>
+  }
+
+  <!-- En bas, du côté libre : les effets en cours -->
+  <section class="bottom">
+    <div class="meters">
+      <div class="meter">
+        <span class="label">Filtre <b>{{ filterLabel() }}</b></span>
+        <span class="track-bar bipolar"><i [style.left.%]="filterBar().left" [style.width.%]="filterBar().width"></i></span>
+      </div>
+      <div class="meter">
+        <span class="label">Écho <b>{{ engine.throwing() ? 'LANCÉ' : 'normal' }}</b></span>
+        <span class="track-bar"><i class="echo" [style.width.%]="engine.throwing() ? 100 : 0"></i></span>
+      </div>
+      @if (engine.build() !== 'idle') {
+        <div class="meter">
+          <span class="label">Montée <b>{{ (engine.buildProgress() * 100).toFixed(0) }} %</b></span>
+          <span class="track-bar"><i class="build" [style.width.%]="engine.buildProgress() * 100"></i></span>
+        </div>
+      }
+    </div>
+  </section>
+</div>

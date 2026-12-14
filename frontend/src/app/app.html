@@ -1,0 +1,232 @@
+<!-- Fond d'ambiance : une tache de lumière floue par pad, d'autant plus visible que le pad est fort. -->
+<div class="ambient" aria-hidden="true">
+  @for (pad of pads(); track $index; let i = $index) {
+    <span class="blob" [style.--c]="padColors[i % padColors.length]" [style.--w]="pad.weight"></span>
+  }
+</div>
+
+<header>
+  <div class="brand">
+    <span class="logo" aria-hidden="true"></span>
+    <div>
+      <b>DubPrompt</b>
+      <small>Mélangez des styles, la musique se compose en direct.</small>
+    </div>
+  </div>
+  @if (health(); as h) {
+    <div class="status">
+      <span class="badge" [class.ok]="h.ai === 'gemini'">IA : {{ h.ai === 'gemini' ? 'Gemini' : 'générateur local' }}</span>
+      <span class="badge" [class.ok]="h.db">Sauvegarde : {{ h.db ? 'active' : 'désactivée' }}</span>
+      @if (auth.currentUser(); as user) {
+        <span class="badge ok">👤 {{ user.name }}</span>
+      }
+    </div>
+  }
+</header>
+
+<!-- Mode scène : barre du haut avec le menu déroulant des panneaux -->
+@if (stage.active()) {
+  <nav class="stage-nav" data-stage-ui data-stage-nav aria-label="Mode scène">
+    <button type="button" class="nav-btn nav-play" (click)="togglePlay()" [attr.aria-label]="engine.playing() ? 'Stop' : 'Play'">
+      {{ engine.playing() ? '■' : '▶' }}
+    </button>
+
+    <div class="nav-menu">
+      <button type="button" class="nav-btn nav-toggle" (click)="navOpen.set(!navOpen())" [attr.aria-expanded]="navOpen()">
+        ☰ Panneaux @if (stage.openCount()) { <b>{{ stage.openCount() }}</b> } <span aria-hidden="true">{{ navOpen() ? '▴' : '▾' }}</span>
+      </button>
+      @if (navOpen()) {
+        <ul class="nav-dropdown">
+          @for (panel of panels; track panel.id) {
+            <li>
+              <button type="button" [class.on]="stage.isOpen(panel.id)" [attr.aria-pressed]="stage.isOpen(panel.id)" (click)="stage.toggle(panel.id)">
+                <span class="nav-icon" aria-hidden="true">{{ panel.icon }}</span>
+                {{ panel.label }}
+                <span class="check" aria-hidden="true">{{ stage.isOpen(panel.id) ? '✓' : '' }}</span>
+              </button>
+            </li>
+          }
+          <li class="nav-sep" aria-hidden="true"></li>
+          <li><button type="button" (click)="stage.closeAll()" [disabled]="!stage.openCount()">Tout fermer</button></li>
+        </ul>
+      }
+    </div>
+
+    <!-- Accès direct : une icône par panneau -->
+    <div class="nav-chips">
+      @for (panel of panels; track panel.id) {
+        <button type="button" class="nav-chip" [class.on]="stage.isOpen(panel.id)" [attr.aria-pressed]="stage.isOpen(panel.id)" [title]="panel.label" [attr.aria-label]="panel.label" (click)="stage.toggle(panel.id)">
+          {{ panel.icon }}
+        </button>
+      }
+    </div>
+
+    <span class="nav-spacer"></span>
+
+    <label class="nav-cam">
+      Caméra
+      <input type="range" min="0" max="1" step="0.05" [value]="stage.cameraOpacity()" (input)="setCameraOpacity($event)" aria-label="Opacité de la caméra" />
+    </label>
+    <!-- data-no-dwell : pas de clic par maintien (on ne veut pas couper la caméra ou quitter par accident) -->
+    <button type="button" class="nav-btn" data-no-dwell (click)="tracking.toggle()">{{ tracking.status() === 'on' ? '📷 Couper' : '📷 Allumer' }}</button>
+    <button type="button" class="nav-btn" (click)="stage.side.set(stage.side() === 'right' ? 'left' : 'right')" title="Changer le côté des panneaux">⇄</button>
+    <button type="button" class="nav-btn" (click)="stage.wide.set(!stage.wide())" [title]="stage.wide() ? 'Panneaux étroits' : 'Panneaux larges'">{{ stage.wide() ? '⇥' : '⇤' }}</button>
+    <button type="button" class="nav-btn nav-exit" data-no-dwell (click)="stage.exit()">✕ Quitter</button>
+  </nav>
+
+  <!-- Le curseur de la main -->
+  @if (tracking.cursor(); as cursor) {
+    <div
+      class="hand-cursor"
+      [class.pressed]="cursor.pressed"
+      [class.ui]="cursor.overUi"
+      [class.dwelling]="cursor.dwell > 0"
+      [style.left.px]="cursor.x"
+      [style.top.px]="cursor.y"
+      [style.--dwell]="cursor.dwell"
+      aria-hidden="true"
+    ></div>
+  }
+}
+
+<main>
+  <section class="transport card" [class.stage-open]="panelOpen('transport')" [attr.data-stage-ui]="panelOpen('transport') ? '' : null">
+    <app-visualizer class="visualizer" [colors]="activeColors()" />
+
+    <button type="button" class="play" (click)="togglePlay()" [attr.aria-pressed]="engine.playing()">
+      <span class="play-icon" aria-hidden="true">{{ engine.playing() ? '■' : '▶' }}</span>
+      <span>{{ engine.playing() ? 'Stop' : 'Play' }}</span>
+    </button>
+
+    <div class="now-playing">
+      <p class="eyebrow">
+        <span class="live-dot" [class.on]="engine.playing()" aria-hidden="true"></span>
+        EN LECTURE
+        @if (engine.waiting()) { <span class="waiting">· changement à la prochaine mesure…</span> }
+      </p>
+      <h1>{{ engine.recipe().name }}</h1>
+      <div class="lcd">
+        <span><b>{{ engine.recipe().bpm }}</b> BPM</span>
+        <span><b>{{ engine.recipe().key }}</b> {{ scaleLabel() }}</span>
+        <span>{{ kitLabel() }}</span>
+        <span class="beats" aria-hidden="true">
+          @for (n of [0, 1, 2, 3]; track n) {
+            <i [class.on]="beat() === n" [class.one]="n === 0"></i>
+          }
+        </span>
+      </div>
+    </div>
+
+    <app-vu-meter />
+
+    <div class="transport-actions">
+      <button type="button" (click)="compose()" [disabled]="loading()">
+        {{ loading() ? 'Composition…' : health()?.ai === 'gemini' ? '✦ Composer avec Gemini' : '✦ Nouvelle composition' }}
+      </button>
+      <div class="row">
+        <button type="button" class="ghost" (click)="engine.vary()">Variation</button>
+        @if (engine.canRecord) {
+          <button type="button" class="ghost rec" [class.recording]="engine.recording()" (click)="toggleRecording()">
+            <span class="rec-dot" aria-hidden="true"></span>
+            {{ engine.recording() ? 'Arrêter ' + recordTime() : 'Enregistrer' }}
+          </button>
+        }
+      </div>
+      <label class="toggle">
+        <input type="checkbox" [checked]="engine.evolving()" (change)="engine.toggleEvolution()" />
+        Évolution auto
+      </label>
+      <label class="toggle">
+        <input type="checkbox" [checked]="live()" (change)="live.set(!live())" />
+        Mode live
+      </label>
+    </div>
+  </section>
+
+  <div aria-live="polite" class="messages">
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    @if (message()) {
+      <p class="info">{{ message() }}</p>
+    }
+  </div>
+
+  <div class="layout">
+    <section class="card wide" [class.stage-open]="panelOpen('styles')" [attr.data-stage-ui]="panelOpen('styles') ? '' : null">
+      <h2>Styles <small>(tapez n'importe quel style, puis montez son curseur)</small></h2>
+      <app-prompt-pads [(pads)]="pads" (mixChange)="onMixChange()" />
+    </section>
+
+    <section class="card" [class.stage-open]="panelOpen('live')" [attr.data-stage-ui]="panelOpen('live') ? '' : null">
+      <h2>Réglages en direct</h2>
+      <app-live-controls [recipe]="engine.recipe()" (paramChange)="engine.update($event)" (tap)="tap()" />
+    </section>
+
+    <section class="card" [class.stage-open]="panelOpen('sequencer')" [attr.data-stage-ui]="panelOpen('sequencer') ? '' : null">
+      <h2>Séquenceur <small>(cliquez une case)</small></h2>
+      <app-step-grid
+        [recipe]="engine.recipe()"
+        [step]="engine.step()"
+        [bar]="engine.bar()"
+        (stepToggle)="engine.toggleStep($event.track, $event.index)"
+      />
+    </section>
+
+    <section class="card wide dj-card" [class.stage-open]="panelOpen('dj')" [attr.data-stage-ui]="panelOpen('dj') ? '' : null">
+      <h2>Platine DJ <small>(effets de performance en direct)</small></h2>
+      <app-dj-panel />
+    </section>
+
+    <section class="card wide" [class.stage-open]="panelOpen('hands')" [attr.data-stage-ui]="panelOpen('hands') ? '' : null">
+      <h2>Contrôle par les mains <small>(webcam, MediaPipe HandLandmarker)</small></h2>
+      <app-hand-control />
+    </section>
+
+    <!-- En mode scène, cette carte reste en place : elle contient le fond plein écran. -->
+    <section class="card wide visuals-card" [class.stage-open]="panelOpen('visuals')" [attr.data-stage-ui]="panelOpen('visuals') ? '' : null">
+      <h2>Visuels MilkDrop <small>(presets de Winamp en WebGL, synchronisés avec la sortie audio)</small></h2>
+      <app-milkdrop />
+    </section>
+
+    <section class="card wide" [class.stage-open]="panelOpen('isf')" [attr.data-stage-ui]="panelOpen('isf') ? '' : null">
+      <h2>Shaders ISF <small>(chaînés après MilkDrop, chacun avec son intensité)</small></h2>
+      <app-isf-rack />
+    </section>
+
+    <section class="card wide" [class.stage-open]="panelOpen('compositions')" [attr.data-stage-ui]="panelOpen('compositions') ? '' : null">
+      <h2>Mes compositions <small>(enregistrées dans MongoDB, visibles par vous seul)</small></h2>
+      @if (health()?.db) {
+        <app-account />
+        @if (auth.loggedIn()) {
+          <hr class="sep" />
+          <app-compositions
+            [compositions]="compositions()"
+            [currentId]="currentCompositionId()"
+            [busy]="saving()"
+            (save)="saveComposition($event)"
+            (update)="updateComposition($event)"
+            (load)="loadComposition($event)"
+            (remove)="removeComposition($event)"
+          />
+        }
+      } @else {
+        <p class="muted">Sauvegarde désactivée : ajoutez MONGODB_URI dans backend/.env pour l'activer.</p>
+      }
+    </section>
+  </div>
+</main>
+
+<footer>
+  <span><kbd>Espace</kbd> play / stop</span>
+  <span><kbd>1</kbd>–<kbd>8</kbd> solo d'un pad</span>
+  <span><kbd>V</kbd> variation</span>
+  <span><kbd>T</kbd> tap tempo</span>
+  <span><kbd>E</kbd> echo throw (maintenir)</span>
+  <span><kbd>S</kbd> sirène (maintenir)</span>
+  <span><kbd>B</kbd> build-up → drop</span>
+  <span><kbd>N</kbd> / <kbd>P</kbd> visuel suivant / précédent</span>
+  <span><kbd>F</kbd> visuels plein écran</span>
+  <span><kbd>M</kbd> mode scène (caméra + mains)</span>
+  @if (engine.canRecord) { <span><kbd>R</kbd> enregistrer</span> }
+</footer>

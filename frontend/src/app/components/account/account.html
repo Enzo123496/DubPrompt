@@ -1,0 +1,49 @@
+@if (auth.currentUser(); as user) {
+  <div class="me">
+    <span class="avatar" aria-hidden="true">{{ user.name.charAt(0).toUpperCase() }}</span>
+    <span class="who"><b>{{ user.name }}</b><small>{{ user.email }}</small></span>
+    <button type="button" class="ghost" (click)="auth.logout()">Se déconnecter</button>
+  </div>
+} @else {
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" class="ghost" [class.on]="mode() === 'login'" [attr.aria-selected]="mode() === 'login'" (click)="setMode('login')">
+      Connexion
+    </button>
+    <button type="button" role="tab" class="ghost" [class.on]="mode() === 'register'" [attr.aria-selected]="mode() === 'register'" (click)="setMode('register')">
+      Créer un compte
+    </button>
+  </div>
+
+  <p class="hint">Connectez-vous pour enregistrer vos compositions et les retrouver sur n'importe quel ordinateur.</p>
+
+  <form (submit)="$event.preventDefault(); submit()">
+    @if (mode() === 'register') {
+      <label>
+        <span>Nom</span>
+        <input type="text" name="name" autocomplete="nickname" minlength="2" maxlength="40" required [value]="name()" (input)="set('name', $event)" />
+      </label>
+    }
+    <label>
+      <span>Email</span>
+      <input type="email" name="email" autocomplete="email" required [value]="email()" (input)="set('email', $event)" />
+    </label>
+    <label>
+      <span>Mot de passe @if (mode() === 'register') {<small>(8 caractères minimum)</small>}</span>
+      <input
+        type="password"
+        name="password"
+        [attr.autocomplete]="mode() === 'register' ? 'new-password' : 'current-password'"
+        [attr.minlength]="mode() === 'register' ? 8 : null"
+        required
+        [value]="password()"
+        (input)="set('password', $event)"
+      />
+    </label>
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    <button type="submit" [disabled]="pending()">
+      {{ pending() ? 'Patientez…' : mode() === 'register' ? 'Créer mon compte' : 'Se connecter' }}
+    </button>
+  </form>
+}

@@ -1,0 +1,74 @@
+<div class="hand">
+  <div class="camera" [class.live]="tracking.status() === 'on'">
+    <!-- Vidéo et squelette retournés en miroir : on se voit comme dans une glace. -->
+    <video #video playsinline muted></video>
+    <canvas #overlay aria-hidden="true"></canvas>
+
+    @if (tracking.state().grab; as grab) {
+      <!-- Le point de pince, déjà en coordonnées miroir : pas de retournement ici. -->
+      <span class="grab-dot" [style.left.%]="grab.x * 100" [style.top.%]="grab.y * 100" aria-hidden="true"></span>
+    }
+
+    @switch (tracking.status()) {
+      @case ('off') {
+        <div class="placeholder">
+          <span class="icon" aria-hidden="true">✋</span>
+          <p>Pilotez la platine avec vos mains, devant la webcam.</p>
+        </div>
+      }
+      @case ('loading') { <div class="placeholder"><p>Démarrage de la caméra et du modèle…</p></div> }
+      @case ('error') { <div class="placeholder error"><p>{{ tracking.message() }}</p></div> }
+    }
+
+    @if (tracking.status() === 'on') {
+      <span class="hands-count">{{ tracking.state().hands }} main{{ tracking.state().hands > 1 ? 's' : '' }}</span>
+    }
+  </div>
+
+  <div class="side">
+    <button type="button" class="start" [class.stop]="tracking.status() === 'on'" (click)="tracking.toggle()" [disabled]="tracking.status() === 'loading'">
+      {{ tracking.status() === 'on' ? '■ Couper la caméra' : tracking.status() === 'loading' ? 'Chargement…' : '● Activer la caméra' }}
+    </button>
+    <button type="button" class="stage-btn" (click)="enterStage()">
+      ⛶ Mode scène plein écran
+      <small>visuels du set + votre caméra + vos mains</small>
+    </button>
+    <p class="privacy">
+      L'image est analysée dans votre navigateur par MediaPipe : elle ne quitte jamais votre ordinateur.
+    </p>
+
+    <h3>Gestes <small>(cliquez pour activer ou désactiver)</small></h3>
+    <ul class="gestures">
+      <li>
+        <button type="button" class="gesture" [class.disabled]="!tracking.enabled().grab" [class.active]="tracking.state().grab" [attr.aria-pressed]="tracking.enabled().grab" (click)="tracking.toggleGesture('grab')">
+          <span class="emoji" aria-hidden="true">🤏</span>
+          <span class="text">
+            <b>Pincer et déplacer</b>
+            <small>gauche ↔ droite : filtre DJ · bas ↕ haut : écho</small>
+          </span>
+        </button>
+      </li>
+      <li>
+        <button type="button" class="gesture" [class.disabled]="!tracking.enabled().cut" [class.active]="tracking.state().cut" [attr.aria-pressed]="tracking.enabled().cut" (click)="tracking.toggleGesture('cut')">
+          <span class="emoji" aria-hidden="true">✊</span>
+          <span class="text">
+            <b>Fermer le poing</b>
+            <small>coupe kick et basse · rouvrez la main pour le drop</small>
+          </span>
+        </button>
+      </li>
+      <li>
+        <button type="button" class="gesture" [class.disabled]="!tracking.enabled().siren" [class.active]="tracking.state().siren" [attr.aria-pressed]="tracking.enabled().siren" (click)="tracking.toggleGesture('siren')">
+          <span class="emoji" aria-hidden="true">🙌</span>
+          <span class="text">
+            <b>Lever les deux mains</b>
+            <small>sirène, tant qu'elles restent en haut</small>
+          </span>
+        </button>
+      </li>
+    </ul>
+    @if (tracking.status() === 'on' && !engine.playing()) {
+      <p class="hint">Lancez la lecture pour entendre l'effet des gestes.</p>
+    }
+  </div>
+</div>

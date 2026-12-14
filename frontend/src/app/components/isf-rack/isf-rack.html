@@ -1,0 +1,187 @@
+<!-- Le chemin de l'image : source → maillons → écran -->
+<div class="flow-bar">
+  <label class="source">
+    Source
+    <select (change)="setSource($event)">
+      <option value="milkdrop" [selected]="chain.source() === 'milkdrop'">MilkDrop</option>
+      <option value="black" [selected]="chain.source() === 'black'">Fond noir</option>
+    </select>
+  </label>
+
+  <div class="flow" aria-label="Ordre de la chaîne">
+    <span class="node src">{{ chain.source() === 'milkdrop' ? 'MilkDrop' : 'Noir' }}</span>
+    @for (stage of chain.stages(); track stage.id) {
+      <span class="arrow" aria-hidden="true">→</span>
+      <span class="node" [class.off]="!stage.enabled" [class.broken]="chain.errors()[stage.id]">
+        {{ definition(stage)?.name ?? '?' }}
+        <b>{{ (stage.intensity * 100).toFixed(0) }}%</b>
+      </span>
+    }
+    <span class="arrow" aria-hidden="true">→</span>
+    <span class="node out">Écran</span>
+  </div>
+
+  <div class="flow-actions">
+    <button type="button" class="ghost" (click)="chain.loadExample()">Charger l'exemple</button>
+    <button type="button" class="ghost danger" (click)="chain.clear()" [disabled]="!chain.stages().length">Vider</button>
+  </div>
+</div>
+
+<div class="columns">
+  <!-- Bibliothèque -->
+  <section class="library" aria-label="Bibliothèque de shaders">
+    <h3>Générateurs <small>(créent une image)</small></h3>
+    <div class="cards">
+      @for (shader of generators(); track shader.id) {
+        <button type="button" class="card-btn" (click)="chain.add(shader.id)" [title]="shader.description">
+          <span class="card-name">{{ shader.name }} @if (listens(shader)) { <i class="audio" title="Réagit à la musique">♫</i> }</span>
+          <span class="card-desc">{{ shader.description }}</span>
+          <span class="plus" aria-hidden="true">+</span>
+        </button>
+      }
+    </div>
+
+    <h3>Filtres <small>(transforment l'image)</small></h3>
+    <div class="cards">
+      @for (shader of filters(); track shader.id) {
+        <button type="button" class="card-btn" (click)="chain.add(shader.id)" [title]="shader.description">
+          <span class="card-name">{{ shader.name }} @if (listens(shader)) { <i class="audio" title="Réagit à la musique">♫</i> }</span>
+          <span class="card-desc">{{ shader.description }}</span>
+          <span class="plus" aria-hidden="true">+</span>
+        </button>
+      }
+    </div>
+
+    <h3>Mes shaders ISF</h3>
+    @if (imported().length) {
+      <div class="cards">
+        @for (shader of imported(); track shader.id) {
+          <div class="imported">
+            <button type="button" class="card-btn" (click)="chain.add(shader.id)" [title]="shader.description">
+              <span class="card-name">{{ shader.name }}</span>
+              <span class="card-desc">{{ shader.isFilter ? 'Filtre' : 'Générateur' }}{{ shader.description ? ' · ' + shader.description : '' }}</span>
+              <span class="plus" aria-hidden="true">+</span>
+            </button>
+            <button type="button" class="forget" (click)="chain.forget(shader.id)" [attr.aria-label]="'Supprimer ' + shader.name">✕</button>
+          </div>
+        }
+      </div>
+    }
+    <label class="import">
+      <input type="file" accept=".fs,.frag,.glsl,.txt" multiple (change)="importFiles($event)" />
+      ⇪ Importer des fichiers ISF (.fs)
+    </label>
+    @if (importMessage()) {
+      <p class="import-message">{{ importMessage() }}</p>
+    }
+    <p class="tip">Des centaines de shaders ISF gratuits sur <a href="https://editor.isf.video" target="_blank" rel="noopener">editor.isf.video</a>.</p>
+  </section>
+
+  <!-- La chaîne -->
+  <section class="stages" aria-label="Chaîne de shaders">
+    @for (stage of chain.stages(); track stage.id; let i = $index, last = $last) {
+      @let shader = definition(stage);
+      <article class="stage-card" [class.off]="!stage.enabled">
+        <header>
+          <span class="index">{{ i + 1 }}</span>
+          <div class="title">
+            <b>{{ shader?.name ?? 'Shader introuvable' }}</b>
+            <small>{{ shader?.isFilter ? 'Filtre' : 'Générateur' }}</small>
+          </div>
+          <div class="tools">
+            <button type="button" class="tool" (click)="chain.move(stage.id, -1)" [disabled]="i === 0" aria-label="Monter">▲</button>
+            <button type="button" class="tool" (click)="chain.move(stage.id, 1)" [disabled]="last" aria-label="Descendre">▼</button>
+            <button
+              type="button"
+              class="tool power"
+              [class.on]="stage.enabled"
+              [attr.aria-pressed]="stage.enabled"
+              (click)="chain.update(stage.id, { enabled: !stage.enabled })"
+              [attr.aria-label]="stage.enabled ? 'Désactiver' : 'Activer'"
+            >⏻</button>
+            <button type="button" class="tool remove" (click)="chain.remove(stage.id)" aria-label="Retirer de la chaîne">✕</button>
+          </div>
+        </header>
+
+        <div class="body">
+          <div class="mix">
+            <app-knob
+              label="Intensité"
+              [value]="stage.intensity"
+              [min]="0"
+              [max]="1"
+              [step]="0.01"
+              [resetValue]="1"
+              [display]="(stage.intensity * 100).toFixed(0) + ' %'"
+              (valueChange)="chain.update(stage.id, { intensity: $event })"
+            />
+            <label class="blend">
+              Fusion
+              <select (change)="setBlend(stage, $event)">
+                @for (blend of blends; track blend.value) {
+                  <option [value]="blend.value" [selected]="stage.blend === blend.value">{{ blend.label }}</option>
+                }
+              </select>
+            </label>
+          </div>
+
+          <div class="params">
+            @for (input of controls(shader); track input.NAME) {
+              @switch (input.TYPE) {
+                @case ('float') {
+                  <label class="param">
+                    <span>{{ input.LABEL ?? input.NAME }}</span>
+                    <input type="range" [min]="min(input)" [max]="max(input)" [step]="step(input)" [value]="number(stage, input)" (input)="setNumber(stage, input, $event)" />
+                    <output>{{ format(number(stage, input)) }}</output>
+                  </label>
+                }
+                @case ('long') {
+                  <label class="param">
+                    <span>{{ input.LABEL ?? input.NAME }}</span>
+                    @if (options(input).length) {
+                      <select (change)="setNumber(stage, input, $event)">
+                        @for (option of options(input); track option.value) {
+                          <option [value]="option.value" [selected]="number(stage, input) === option.value">{{ option.label }}</option>
+                        }
+                      </select>
+                    } @else {
+                      <input type="range" [min]="min(input)" [max]="max(input)" step="1" [value]="number(stage, input)" (input)="setNumber(stage, input, $event)" />
+                    }
+                  </label>
+                }
+                @case ('color') {
+                  <label class="param">
+                    <span>{{ input.LABEL ?? input.NAME }}</span>
+                    <input type="color" [value]="hex(stage, input)" (input)="setColor(stage, input, $event)" />
+                  </label>
+                }
+                @case ('point2D') {
+                  <div class="param">
+                    <span>{{ input.LABEL ?? input.NAME }}</span>
+                    <input type="range" [min]="min(input, 0)" [max]="max(input, 0)" step="0.005" [value]="number(stage, input, 0)" (input)="setPoint(stage, input, 0, $event)" [attr.aria-label]="(input.LABEL ?? input.NAME) + ' X'" />
+                    <input type="range" [min]="min(input, 1)" [max]="max(input, 1)" step="0.005" [value]="number(stage, input, 1)" (input)="setPoint(stage, input, 1, $event)" [attr.aria-label]="(input.LABEL ?? input.NAME) + ' Y'" />
+                  </div>
+                }
+                @default {
+                  <label class="param check">
+                    <input type="checkbox" [checked]="!!stage.values[input.NAME]" (change)="setBool(stage, input, $event)" />
+                    {{ input.LABEL ?? input.NAME }}
+                  </label>
+                }
+              }
+            }
+          </div>
+        </div>
+
+        @if (chain.errors()[stage.id]; as error) {
+          <pre class="error">Ce shader ne compile pas :&#10;{{ error }}</pre>
+        }
+      </article>
+    } @empty {
+      <p class="empty">
+        La chaîne est vide. Cliquez sur un shader de la bibliothèque pour l'ajouter,
+        ou sur « Charger l'exemple ».
+      </p>
+    }
+  </section>
+</div>
