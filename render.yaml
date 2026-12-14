@@ -1,10 +1,11 @@
 # Déploiement sur Render (Blueprint) : un seul service web sert l'API et le site.
-# Le plan "starter" (payant) reste allumé 24h/24 ; le plan "free" s'endort après 15 min sans visite.
+# Plan gratuit : le site s'endort après 15 min sans visite et met ~1 min à se réveiller.
+# Pour un site allumé 24h/24, passer à "starter" (payant).
 services:
   - type: web
     name: dubprompt
     runtime: node
-    plan: starter
+    plan: free
     region: frankfurt
     buildCommand: npm run build
     startCommand: npm start
