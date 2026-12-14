@@ -12,7 +12,7 @@ Stack : Angular 22 + Tone.js + [butterchurn](https://github.com/jberg/butterchur
 
 ## Lancer le projet
 
-Prérequis : Node.js 22 ou plus récent.
+Prérequis : Node.js 22.22.3+, 24.15+ ou 26+ (exigé par Angular 22).
 
 **Terminal 1, backend** (http://localhost:3000) :
 

@@ -4,7 +4,7 @@
     "private": true,
     "description": "Déploiement : un seul serveur Node sert l'API et le site Angular compilé",
     "engines": {
-        "node": ">=22.12"
+        "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
     },
     "scripts": {
         "build": "npm ci --prefix backend --omit=dev && npm ci --prefix frontend --include=dev && npm run build --prefix frontend",
