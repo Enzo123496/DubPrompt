@@ -1,10 +1,10 @@
-import { classify, extendedFingers, HandActions, HandMapper, pinchPoint, pinchRatio, Point } from './hand-gestures';
+import { classify, extendedFingers, HandActions, HandMapper, isShaka, pinchPoint, pinchRatio, Point } from './hand-gestures';
 
 /**
  * Mains de test, en coordonnées d'image (y vers le bas). Le poignet est en bas,
  * les bases des doigts au-dessus ; seuls les bouts et les articulations changent.
  */
-function hand(tips: 'open' | 'fist' | 'pinch', shiftY = 0): Point[] {
+function hand(tips: 'open' | 'fist' | 'pinch' | 'shaka' | 'horns' | 'pinkyOnly', shiftY = 0): Point[] {
   const p = (x: number, y: number) => ({ x, y: y + shiftY });
   const points: Point[] = Array.from({ length: 21 }, () => p(0.5, 0.9));
   points[0] = p(0.5, 0.9); // poignet
@@ -30,6 +30,19 @@ function hand(tips: 'open' | 'fist' | 'pinch', shiftY = 0): Point[] {
     points[8] = p(0.37, 0.56);
     points[4] = p(0.36, 0.55);
   }
+  // Signes à un ou deux doigts : on replie d'abord majeur et annulaire.
+  if (tips === 'shaka' || tips === 'horns' || tips === 'pinkyOnly') {
+    points[10] = p(0.5, 0.66);
+    points[12] = p(0.5, 0.78);
+    points[14] = p(0.57, 0.66);
+    points[16] = p(0.57, 0.78);
+    points[4] = p(0.52, 0.74); // pouce rentré
+  }
+  if (tips === 'shaka' || tips === 'pinkyOnly') {
+    points[6] = p(0.42, 0.66); // index replié aussi
+    points[8] = p(0.42, 0.78);
+  }
+  if (tips === 'shaka') points[4] = p(0.22, 0.68); // pouce écarté sur le côté
   return points;
 }
 
@@ -42,6 +55,7 @@ function recorder() {
     cutEnd: () => calls.push('cutEnd'),
     sirenStart: () => calls.push('sirenStart'),
     sirenStop: () => calls.push('sirenStop'),
+    buildUp: () => calls.push('buildUp'),
   };
   return { calls, actions };
 }
@@ -126,10 +140,35 @@ describe('hand-gestures', () => {
     expect(calls).toEqual(['sirenStart', 'sirenStop']);
   });
 
+  it('reconnaît le signe 🤙, et pas les gestes qui lui ressemblent', () => {
+    expect(isShaka(hand('shaka'))).toBe(true);
+    expect(classify(hand('shaka'))).toBe('shaka');
+    expect(isShaka(hand('pinkyOnly'))).toBe(false); // petit doigt levé mais pouce rentré
+    expect(isShaka(hand('horns'))).toBe(false); // cornes 🤘 : l'index est tendu
+    expect(isShaka(hand('open'))).toBe(false);
+    expect(isShaka(hand('fist'))).toBe(false);
+  });
+
+  it('lance la montée sur le signe 🤙 tenu, une seule fois par geste', () => {
+    const { calls, actions } = recorder();
+    const mapper = new HandMapper(actions);
+    for (let i = 0; i < 3; i++) mapper.update([hand('shaka')]);
+    expect(calls).toEqual([]); // trop court : pas de faux départ
+    const state = mapper.update([hand('shaka')]);
+    expect(calls).toEqual(['buildUp']);
+    expect(state.build).toBe(true);
+    for (let i = 0; i < 20; i++) mapper.update([hand('shaka')]);
+    expect(calls).toEqual(['buildUp']); // tenir le signe ne relance pas la montée
+    for (let i = 0; i < 4; i++) mapper.update([hand('open')]);
+    for (let i = 0; i < 4; i++) mapper.update([hand('shaka')]);
+    expect(calls).toEqual(['buildUp', 'buildUp']); // signe défait puis refait : nouvelle montée
+  });
+
   it('ignore un geste désactivé', () => {
     const { calls, actions } = recorder();
     const mapper = new HandMapper(actions);
-    for (let i = 0; i < 6; i++) mapper.update([hand('fist')], { grab: true, cut: false, siren: true });
+    for (let i = 0; i < 6; i++) mapper.update([hand('fist')], { grab: true, cut: false, siren: true, build: true });
+    for (let i = 0; i < 6; i++) mapper.update([hand('shaka')], { grab: true, cut: true, siren: true, build: false });
     expect(calls).toEqual([]);
   });
 });

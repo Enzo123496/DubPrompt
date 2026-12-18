@@ -66,6 +66,15 @@
           </span>
         </button>
       </li>
+      <li>
+        <button type="button" class="gesture" [class.disabled]="!tracking.enabled().build" [class.active]="tracking.state().build" [attr.aria-pressed]="tracking.enabled().build" (click)="tracking.toggleGesture('build')">
+          <span class="emoji" aria-hidden="true">🤙</span>
+          <span class="text">
+            <b>Faire le signe 🤙</b>
+            <small>pouce et petit doigt levés, façon Griezmann : montée de 4 mesures, puis drop</small>
+          </span>
+        </button>
+      </li>
     </ul>
     @if (tracking.status() === 'on' && !engine.playing()) {
       <p class="hint">Lancez la lecture pour entendre l'effet des gestes.</p>

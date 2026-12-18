@@ -10,11 +10,12 @@ export interface Point {
   y: number;
 }
 
-export type HandPose = 'pinch' | 'fist' | 'open' | 'other';
+export type HandPose = 'pinch' | 'fist' | 'open' | 'shaka' | 'other';
 
 const WRIST = 0;
 const THUMB_TIP = 4;
 const INDEX_TIP = 8;
+const INDEX_BASE = 5;
 const MIDDLE_BASE = 9;
 /** Bout et articulation du milieu (PIP) de l'index, du majeur, de l'annulaire et de l'auriculaire. */
 const FINGERS = [
@@ -32,8 +33,23 @@ export function handSize(hand: Point[]): number {
 }
 
 /** Un doigt est tendu si son bout est nettement plus loin du poignet que son articulation. */
+function isExtended(hand: Point[], { tip, joint }: { tip: number; joint: number }): boolean {
+  return distance(hand[WRIST], hand[tip]) > distance(hand[WRIST], hand[joint]) * 1.1;
+}
+
 export function extendedFingers(hand: Point[]): number {
-  return FINGERS.filter(({ tip, joint }) => distance(hand[WRIST], hand[tip]) > distance(hand[WRIST], hand[joint]) * 1.1).length;
+  return FINGERS.filter((finger) => isExtended(hand, finger)).length;
+}
+
+/** Le pouce est écarté si son bout est loin de la base de l'index (rapporté à la taille de la main). */
+export function thumbOut(hand: Point[]): boolean {
+  return distance(hand[THUMB_TIP], hand[INDEX_BASE]) / handSize(hand) > 0.6;
+}
+
+/** Le signe 🤙 (façon Griezmann) : pouce et auriculaire levés, index, majeur et annulaire repliés. */
+export function isShaka(hand: Point[]): boolean {
+  const [index, middle, ring, pinky] = FINGERS.map((finger) => isExtended(hand, finger));
+  return pinky && !index && !middle && !ring && thumbOut(hand);
 }
 
 /** Écart pouce-index, rapporté à la taille de la main (≈ 0 quand on pince). */
@@ -51,6 +67,7 @@ export function classify(hand: Point[], wasPinching = false): HandPose {
   if (extended === 0) return 'fist';
   if (pinchRatio(hand) < (wasPinching ? 0.55 : 0.35)) return 'pinch';
   if (extended === 4) return 'open';
+  if (isShaka(hand)) return 'shaka';
   return 'other';
 }
 
@@ -74,6 +91,8 @@ export interface HandActions {
   cutEnd(): void;
   sirenStart(): void;
   sirenStop(): void;
+  /** Montée de 4 mesures, puis drop (comme la touche B). */
+  buildUp(): void;
 }
 
 /** Ce que le panneau affiche : quel geste est actif, et où est le point de pince. */
@@ -82,6 +101,8 @@ export interface HandState {
   grab: Point | null;
   cut: boolean;
   siren: boolean;
+  /** Le signe 🤙 est tenu (la montée a été lancée). */
+  build: boolean;
 }
 
 /** Nombre d'images consécutives pour valider un geste (anti-faux départs, ~0,1 s). */
@@ -100,7 +121,8 @@ const SIREN_STOP_FRAMES = 8;
  * Traduit les mains détectées, image après image, en commandes :
  * - pince + déplacement → pad XY (gauche/droite = filtre, haut/bas = écho) ;
  * - poing fermé → coupe kick et basse tant qu'il reste fermé (on rouvre la main = drop) ;
- * - deux mains à l'image (n'importe quelle hauteur) → sirène.
+ * - deux mains à l'image (n'importe quelle hauteur) → sirène ;
+ * - signe 🤙 (pouce et auriculaire levés) → montée de 4 mesures puis drop (une fois par geste).
  * Le poing et la sirène doivent tenir quelques images avant de partir (et avant de s'arrêter).
  * La position de la pince est lissée pour que les réglages ne tremblent pas.
  */
@@ -114,6 +136,10 @@ export class HandMapper {
   private sirenHistory: boolean[] = [];
   private noSirenFrames = 0;
   private siren = false;
+  private shakaFrames = 0;
+  private noShakaFrames = 0;
+  /** Vrai dès que le signe 🤙 a lancé la montée, jusqu'à ce que la main le défasse. */
+  private shaka = false;
 
   constructor(
     private readonly actions: HandActions,
@@ -121,7 +147,7 @@ export class HandMapper {
     private readonly smoothing = 0.35,
   ) {}
 
-  update(hands: Point[][], enabled = { grab: true, cut: true, siren: true }): HandState {
+  update(hands: Point[][], enabled = { grab: true, cut: true, siren: true, build: true }): HandState {
     const poses = hands.map((hand, i) => classify(hand, this.pinching[i] ?? false));
     this.pinching = poses.map((pose) => pose === 'pinch');
 
@@ -163,7 +189,19 @@ export class HandMapper {
       this.actions.sirenStop();
     }
 
-    return { hands: hands.length, grab: this.grab, cut: this.cut, siren: this.siren };
+    // Signe 🤙 → montée puis drop. Une seule fois par geste : il faut défaire le signe
+    // pour en relancer une, sinon la montée repartirait en boucle.
+    const shaka = enabled.build && poses.includes('shaka');
+    this.shakaFrames = shaka ? this.shakaFrames + 1 : 0;
+    this.noShakaFrames = shaka ? 0 : this.noShakaFrames + 1;
+    if (!this.shaka && this.shakaFrames >= CONFIRM_FRAMES) {
+      this.shaka = true;
+      this.actions.buildUp();
+    } else if (this.shaka && this.noShakaFrames >= CONFIRM_FRAMES) {
+      this.shaka = false;
+    }
+
+    return { hands: hands.length, grab: this.grab, cut: this.cut, siren: this.siren, build: this.shaka };
   }
 
   /** Arrêt de la caméra : on relâche tout ce qui était tenu. */
@@ -172,7 +210,8 @@ export class HandMapper {
     if (this.cut) this.actions.cutEnd();
     if (this.siren) this.actions.sirenStop();
     this.grab = null;
-    this.cut = this.siren = false;
+    this.cut = this.siren = this.shaka = false;
+    this.shakaFrames = this.noShakaFrames = 0;
     this.fistFrames = this.noSirenFrames = 0;
     this.sirenHistory = [];
   }

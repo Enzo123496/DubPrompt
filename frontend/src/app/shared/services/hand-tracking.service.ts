@@ -12,7 +12,7 @@ const CURSOR_GAIN = 1.3;
 import { StageModeService } from './stage-mode.service';
 
 export type TrackingStatus = 'off' | 'loading' | 'on' | 'error';
-export type Gesture = 'grab' | 'cut' | 'siren';
+export type Gesture = 'grab' | 'cut' | 'siren' | 'build';
 
 /** Le modèle de détection des mains (~7,8 Mo), hébergé par Google, chargé à la première activation. */
 const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
@@ -34,7 +34,7 @@ const BONES = [
   [13, 17], [17, 18], [18, 19], [19, 20], [0, 17],
 ];
 
-const EMPTY: HandState = { hands: 0, grab: null, cut: false, siren: false };
+const EMPTY: HandState = { hands: 0, grab: null, cut: false, siren: false, build: false };
 
 /** Le curseur « main » du mode scène, en pixels d'écran. */
 export interface HandCursor {
@@ -65,7 +65,7 @@ export class HandTrackingService {
   readonly message = signal('');
   readonly state = signal<HandState>(EMPTY);
   /** Gestes activés (on peut en couper un s'il se déclenche par erreur). */
-  readonly enabled = signal<Record<Gesture, boolean>>({ grab: true, cut: true, siren: true });
+  readonly enabled = signal<Record<Gesture, boolean>>({ grab: true, cut: true, siren: true, build: true });
   /** Le flux de la caméra, pour l'afficher dans autant de <video> qu'on veut. */
   readonly stream = signal<MediaStream | null>(null);
   /** Les mains de la dernière image analysée (lues à chaque image par les dessins). */
@@ -115,6 +115,10 @@ export class HandTrackingService {
     },
     sirenStart: () => this.engine.sirenStart(),
     sirenStop: () => this.engine.sirenStop(),
+    // Comme la touche B, mais sans annuler une montée déjà lancée.
+    buildUp: () => {
+      if (this.engine.build() === 'idle') this.engine.toggleBuild();
+    },
   };
   private readonly mapper = new HandMapper(this.actions);
 
@@ -199,7 +203,7 @@ export class HandTrackingService {
       const state = this.mapper.update(this.hands, { ...enabled, grab: enabled.grab && this.pinchOwner !== 'ui' });
       // On ne prévient Angular que si l'affichage change (le point de pince bouge, un geste démarre…).
       const previous = this.state();
-      if (state.hands !== previous.hands || state.cut !== previous.cut || state.siren !== previous.siren || state.grab || previous.grab) {
+      if (state.hands !== previous.hands || state.cut !== previous.cut || state.siren !== previous.siren || state.build !== previous.build || state.grab || previous.grab) {
         this.state.set(state);
       }
     }
