@@ -6,7 +6,7 @@ import { createBass, createChords, createKit, createLead, DrumKit, Melodic } fro
 import { evolve } from './pattern-tools';
 import { DjRack } from './dj-rack';
 import { SirenType } from './sirens';
-import { BUILD_STEPS, buildStep, KillGroup, Kills, NO_KILLS, playedIndex, Roll, startRoll } from './performance';
+import { BUILD_STEPS, buildPhase, buildStep, KillGroup, Kills, NO_KILLS, playedIndex, Roll, startRoll } from './performance';
 import { SOFT_CLIP_HEADROOM, softClipCurve } from './soft-clip';
 
 /** État de la montée : rien, en attente de la prochaine mesure, ou en train de monter. */
@@ -80,6 +80,8 @@ export class AudioEngineService {
   readonly build = signal<BuildState>('idle');
   /** Avancement de la montée, de 0 à 1. */
   readonly buildProgress = signal(0);
+  /** Montée tenue par le signe 🤙 : le drop attend qu'on enlève la main. */
+  readonly buildHeld = signal(false);
   /** Vrai pendant un court instant au moment du drop, pour le flash à l'écran. */
   readonly dropFlash = signal(false);
 
@@ -93,6 +95,8 @@ export class AudioEngineService {
   private throwAmount: number | null = null;
   /** Pas (compteur réel) où commence la montée. */
   private buildStart?: number;
+  /** La main a quitté le signe 🤙 : le drop part au pas suivant. */
+  private dropRequested = false;
 
   async play(): Promise<void> {
     // Les navigateurs n'autorisent le son qu'après une action de l'utilisateur (clic).
@@ -241,8 +245,34 @@ export class AudioEngineService {
     this.build.set('armed');
   }
 
+  /**
+   * Montée tenue (signe 🤙) : elle part au début de la prochaine mesure, monte sur 4 mesures,
+   * puis reste au sommet de la tension tant qu'on tient. Le drop attend releaseBuild().
+   */
+  holdBuild(): void {
+    if (!this.playing()) return;
+    if (this.build() === 'idle') {
+      this.buildStart = Math.ceil(this.stepIndex / 16) * 16;
+      this.build.set('armed');
+    }
+    this.dropRequested = false;
+    this.buildHeld.set(true);
+  }
+
+  /** La main quitte le signe 🤙 : drop au pas suivant (ou annulation si la montée n'a pas commencé). */
+  releaseBuild(): void {
+    if (!this.buildHeld()) return;
+    if (this.buildStart !== undefined && this.stepIndex < this.buildStart) {
+      this.cancelBuild();
+      return;
+    }
+    this.dropRequested = true;
+  }
+
   private cancelBuild(): void {
     this.buildStart = undefined;
+    this.dropRequested = false;
+    this.buildHeld.set(false);
     this.effects?.rack.riserStop(Tone.now(), false);
     this.build.set('idle');
     this.buildProgress.set(0);
@@ -465,7 +495,8 @@ export class AudioEngineService {
   private tickBuild(time: number, kit: DrumKit): boolean {
     if (this.buildStart === undefined) return false;
     const position = this.stepIndex - this.buildStart;
-    if (position < 0) return false;
+    const phase = buildPhase(position, this.buildHeld(), this.dropRequested);
+    if (phase === 'wait') return false;
 
     const rack = this.effects!.rack;
     if (position === 0) {
@@ -473,9 +504,11 @@ export class AudioEngineService {
       Tone.getDraw().schedule(() => this.build.set('rising'), time);
     }
 
-    if (position >= BUILD_STEPS) {
+    if (phase === 'drop') {
       rack.riserStop(time, true);
       this.buildStart = undefined;
+      this.dropRequested = false;
+      this.buildHeld.set(false);
       Tone.getDraw().schedule(() => {
         this.build.set('idle');
         this.buildProgress.set(0);
@@ -485,7 +518,8 @@ export class AudioEngineService {
       return false;
     }
 
-    const { snare, tension, progress } = buildStep(position);
+    // Montée tenue au-delà de 4 mesures : on reste sur la dernière (roulement, tension).
+    const { snare, tension, progress } = buildStep(Math.min(position, BUILD_STEPS - 1));
     if (snare !== null) kit.snare(time, snare);
     Tone.getDraw().schedule(() => this.buildProgress.set(progress), time);
     return tension;

@@ -55,7 +55,8 @@ function recorder() {
     cutEnd: () => calls.push('cutEnd'),
     sirenStart: () => calls.push('sirenStart'),
     sirenStop: () => calls.push('sirenStop'),
-    buildUp: () => calls.push('buildUp'),
+    buildStart: () => calls.push('buildStart'),
+    buildEnd: () => calls.push('buildEnd'),
   };
   return { calls, actions };
 }
@@ -149,19 +150,28 @@ describe('hand-gestures', () => {
     expect(isShaka(hand('fist'))).toBe(false);
   });
 
-  it('lance la montée sur le signe 🤙 tenu, une seule fois par geste', () => {
+  it('tient la montée tant que le signe 🤙 est fait, et lâche le drop quand la main le défait', () => {
     const { calls, actions } = recorder();
     const mapper = new HandMapper(actions);
     for (let i = 0; i < 3; i++) mapper.update([hand('shaka')]);
     expect(calls).toEqual([]); // trop court : pas de faux départ
     const state = mapper.update([hand('shaka')]);
-    expect(calls).toEqual(['buildUp']);
+    expect(calls).toEqual(['buildStart']);
     expect(state.build).toBe(true);
-    for (let i = 0; i < 20; i++) mapper.update([hand('shaka')]);
-    expect(calls).toEqual(['buildUp']); // tenir le signe ne relance pas la montée
-    for (let i = 0; i < 4; i++) mapper.update([hand('open')]);
+    for (let i = 0; i < 40; i++) mapper.update([hand('shaka')]);
+    expect(calls).toEqual(['buildStart']); // on peut tenir aussi longtemps qu'on veut
+    for (let i = 0; i < 3; i++) mapper.update([hand('open')]);
+    expect(calls).toEqual(['buildStart']); // un raté de détection ne déclenche pas le drop
+    mapper.update([hand('open')]);
+    expect(calls).toEqual(['buildStart', 'buildEnd']); // signe défait : drop
+  });
+
+  it('lâche le drop quand la main sort de l image', () => {
+    const { calls, actions } = recorder();
+    const mapper = new HandMapper(actions);
     for (let i = 0; i < 4; i++) mapper.update([hand('shaka')]);
-    expect(calls).toEqual(['buildUp', 'buildUp']); // signe défait puis refait : nouvelle montée
+    for (let i = 0; i < 4; i++) mapper.update([]);
+    expect(calls).toEqual(['buildStart', 'buildEnd']);
   });
 
   it('ignore un geste désactivé', () => {

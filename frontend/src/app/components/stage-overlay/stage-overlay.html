@@ -65,7 +65,7 @@
       </div>
       @if (engine.build() !== 'idle') {
         <div class="meter">
-          <span class="label">Montée <b>{{ (engine.buildProgress() * 100).toFixed(0) }} %</b></span>
+          <span class="label">Montée <b>{{ (engine.buildProgress() * 100).toFixed(0) }} %{{ engine.buildHeld() ? ' · enlevez la main 🤙 pour le drop' : '' }}</b></span>
           <span class="track-bar"><i class="build" [style.width.%]="engine.buildProgress() * 100"></i></span>
         </div>
       }

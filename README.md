@@ -67,7 +67,7 @@ cd backend
 npm test
 ```
 
-Frontend (58 tests Vitest, sans backend) :
+Frontend (61 tests Vitest, sans backend) :
 
 ```bash
 cd frontend

@@ -664,8 +664,11 @@ la main soit près ou loin de la caméra.
 - Avec deux mains à l'image (ou pendant la sirène), le **curseur est coupé** : ce n'est pas un pointage.
 - **Signe 🤙** : auriculaire tendu ; index, majeur et annulaire repliés (on teste chaque doigt séparément) ;
   pouce écarté, c'est-à-dire son bout loin de la base de l'index (plus de 0,6 fois la taille de la main).
-  Tenu 4 images, il lance la montée. Il ne la relance pas tant qu'on garde le signe, et ne l'annule pas
-  si elle est déjà en cours.
+  Tenu 4 images, il lance une **montée tenue** : elle monte sur 4 mesures, puis reste au sommet de la tension
+  (souffle au maximum, roulement de caisse claire, kick et basse coupés) aussi longtemps qu'on garde le signe.
+  **Le drop ne part qu'au relâchement** (signe défait 4 images, ou main sortie de l'image), au pas suivant
+  pour rester dans le rythme. Relâché avant le début de la montée, il l'annule sans drop. La décision est
+  dans `buildPhase()` (`performance.ts`) ; la touche B garde le drop automatique après 4 mesures.
 - La position de la pince est **lissée** (moyenne glissante) pour que le filtre ne tremble pas.
 
 **Les gestes :**
@@ -674,7 +677,7 @@ la main soit près ou loin de la caméra.
 | 🤏 Pincer et déplacer | pad XY : gauche/droite = filtre DJ, bas/haut = écho. On relâche, tout revient. |
 | ✊ Fermer le poing | coupe kick et basse. On rouvre la main : drop. |
 | 🙌 Montrer les deux mains | sirène, tant que les deux sont à l'image. |
-| 🤙 Faire le signe 🤙 (pouce et petit doigt levés, façon Griezmann) | montée de 4 mesures, puis drop (comme la touche B). Une fois par geste : on défait le signe pour en relancer une. |
+| 🤙 Faire le signe 🤙 (pouce et petit doigt levés, façon Griezmann) | montée tenue tant qu'on garde le signe ; on enlève la main → drop. |
 
 Chaque geste peut être désactivé dans le panneau. **Vie privée** : l'image est analysée
 sur l'ordinateur, elle n'est envoyée nulle part.
@@ -791,7 +794,7 @@ inscription, email en double (409), mauvais mot de passe (401), création, liste
 suppression, et **isolation** : un second compte ne voit pas, ne modifie pas et ne supprime pas
 la composition du premier (404). Le mot de passe est bien stocké sous forme de hash bcrypt.
 
-**Frontend : `npm test`, 58 tests Vitest, sans backend.**
+**Frontend : `npm test`, 61 tests Vitest, sans backend.**
 - `music-theory.spec.ts` : la 440 Hz, degrés → MIDI, passage d'octave, gammes pentatoniques, accord de do majeur.
 - `pattern-tools.spec.ts` : les mutations, avec un hasard contrôlé (`fakeRandom`).
 - `hand-pointer.spec.ts` : position du curseur à l'écran (miroir, vidéo plus haute que l'écran avec bords coupés), valeur d'un curseur selon la position de la main, agrandissement des mouvements, et aimant vers le bouton le plus proche.

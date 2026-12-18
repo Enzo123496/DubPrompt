@@ -34,6 +34,21 @@ export function playedIndex(stepIndex: number, roll?: Roll): number {
 /** Durée d'une montée (build-up), en pas : 4 mesures de 16 pas. */
 export const BUILD_STEPS = 64;
 
+/**
+ * Ce que fait la montée à un pas donné :
+ * - 'wait' : elle n'a pas encore commencé (on attend le début de la mesure) ;
+ * - 'rise' : elle monte (ou reste au sommet de la tension) ;
+ * - 'drop' : c'est le drop.
+ * Montée normale (touche B) : drop automatique après 4 mesures.
+ * Montée tenue (signe 🤙) : elle reste en tension tant qu'on tient, et ne lâche le drop
+ * qu'au relâchement, au pas suivant.
+ */
+export function buildPhase(position: number, held: boolean, dropRequested: boolean): 'wait' | 'rise' | 'drop' {
+  if (position < 0) return 'wait';
+  if (held) return dropRequested ? 'drop' : 'rise';
+  return position >= BUILD_STEPS ? 'drop' : 'rise';
+}
+
 export interface BuildStep {
   /** Vélocité de la caisse claire à ce pas, ou null s'il n'y en a pas. */
   snare: number | null;

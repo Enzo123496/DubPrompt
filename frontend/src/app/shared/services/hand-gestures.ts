@@ -91,8 +91,10 @@ export interface HandActions {
   cutEnd(): void;
   sirenStart(): void;
   sirenStop(): void;
-  /** Montée de 4 mesures, puis drop (comme la touche B). */
-  buildUp(): void;
+  /** Signe 🤙 fait : la montée démarre et tient tant qu'on garde le signe. */
+  buildStart(): void;
+  /** Signe 🤙 défait (ou main sortie de l'image) : c'est le drop. */
+  buildEnd(): void;
 }
 
 /** Ce que le panneau affiche : quel geste est actif, et où est le point de pince. */
@@ -122,7 +124,7 @@ const SIREN_STOP_FRAMES = 8;
  * - pince + déplacement → pad XY (gauche/droite = filtre, haut/bas = écho) ;
  * - poing fermé → coupe kick et basse tant qu'il reste fermé (on rouvre la main = drop) ;
  * - deux mains à l'image (n'importe quelle hauteur) → sirène ;
- * - signe 🤙 (pouce et auriculaire levés) → montée de 4 mesures puis drop (une fois par geste).
+ * - signe 🤙 (pouce et auriculaire levés) → montée tenue ; on enlève la main → drop.
  * Le poing et la sirène doivent tenir quelques images avant de partir (et avant de s'arrêter).
  * La position de la pince est lissée pour que les réglages ne tremblent pas.
  */
@@ -189,16 +191,16 @@ export class HandMapper {
       this.actions.sirenStop();
     }
 
-    // Signe 🤙 → montée puis drop. Une seule fois par geste : il faut défaire le signe
-    // pour en relancer une, sinon la montée repartirait en boucle.
+    // Signe 🤙 → la montée démarre et tient ; signe défait ou main partie → drop.
     const shaka = enabled.build && poses.includes('shaka');
     this.shakaFrames = shaka ? this.shakaFrames + 1 : 0;
     this.noShakaFrames = shaka ? 0 : this.noShakaFrames + 1;
     if (!this.shaka && this.shakaFrames >= CONFIRM_FRAMES) {
       this.shaka = true;
-      this.actions.buildUp();
+      this.actions.buildStart();
     } else if (this.shaka && this.noShakaFrames >= CONFIRM_FRAMES) {
       this.shaka = false;
+      this.actions.buildEnd();
     }
 
     return { hands: hands.length, grab: this.grab, cut: this.cut, siren: this.siren, build: this.shaka };
@@ -209,6 +211,7 @@ export class HandMapper {
     if (this.grab) this.actions.xyRelease();
     if (this.cut) this.actions.cutEnd();
     if (this.siren) this.actions.sirenStop();
+    if (this.shaka) this.actions.buildEnd();
     this.grab = null;
     this.cut = this.siren = this.shaka = false;
     this.shakaFrames = this.noShakaFrames = 0;

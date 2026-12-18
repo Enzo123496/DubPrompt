@@ -115,10 +115,8 @@ export class HandTrackingService {
     },
     sirenStart: () => this.engine.sirenStart(),
     sirenStop: () => this.engine.sirenStop(),
-    // Comme la touche B, mais sans annuler une montée déjà lancée.
-    buildUp: () => {
-      if (this.engine.build() === 'idle') this.engine.toggleBuild();
-    },
+    buildStart: () => this.engine.holdBuild(),
+    buildEnd: () => this.engine.releaseBuild(),
   };
   private readonly mapper = new HandMapper(this.actions);
 

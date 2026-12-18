@@ -112,7 +112,10 @@
       <span class="build-label">
         @switch (engine.build()) {
           @case ('armed') { Départ à la prochaine mesure… }
-          @case ('rising') { Montée {{ (engine.buildProgress() * 100).toFixed(0) }} % · annuler }
+          @case ('rising') {
+            @if (engine.buildHeld()) { Montée {{ (engine.buildProgress() * 100).toFixed(0) }} % · enlevez la main 🤙 pour le drop }
+            @else { Montée {{ (engine.buildProgress() * 100).toFixed(0) }} % · annuler }
+          }
           @default { ▲ Build-up → Drop <kbd>B</kbd> }
         }
       </span>
