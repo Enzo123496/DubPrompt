@@ -777,7 +777,7 @@ inscription, email en double (409), mauvais mot de passe (401), création, liste
 suppression, et **isolation** : un second compte ne voit pas, ne modifie pas et ne supprime pas
 la composition du premier (404). Le mot de passe est bien stocké sous forme de hash bcrypt.
 
-**Frontend : `npm test`, 49 tests Vitest, sans backend.**
+**Frontend : `npm test`, 53 tests Vitest, sans backend.**
 - `music-theory.spec.ts` : la 440 Hz, degrés → MIDI, passage d'octave, gammes pentatoniques, accord de do majeur.
 - `pattern-tools.spec.ts` : les mutations, avec un hasard contrôlé (`fakeRandom`).
 - `hand-pointer.spec.ts` : position du curseur à l'écran (miroir, vidéo plus haute que l'écran avec bords coupés), valeur d'un curseur selon la position de la main, agrandissement des mouvements, et aimant vers le bouton le plus proche.

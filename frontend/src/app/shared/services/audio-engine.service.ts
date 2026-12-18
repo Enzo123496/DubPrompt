@@ -7,6 +7,7 @@ import { evolve } from './pattern-tools';
 import { DjRack } from './dj-rack';
 import { SirenType } from './sirens';
 import { BUILD_STEPS, buildStep, KillGroup, Kills, NO_KILLS, playedIndex, Roll, startRoll } from './performance';
+import { SOFT_CLIP_HEADROOM, softClipCurve } from './soft-clip';
 
 /** État de la montée : rien, en attente de la prochaine mesure, ou en train de monter. */
 export type BuildState = 'idle' | 'armed' | 'rising';
@@ -274,8 +275,13 @@ export class AudioEngineService {
    * Le kick et la basse restent secs, comme en dub où l'écho est réservé au reste.
    */
   private buildEffects(): Effects {
-    const limiter = new Tone.Limiter(-1).toDestination();
-    const rack = new DjRack(limiter);
+    // Sortie : gain -4 dB → limiteur → écrêtage doux. Sans ça, les pics montaient à 1,4
+    // et Windows/Android les coupaient net : le son grésillait partout sauf sur Mac.
+    const softClipper = new Tone.WaveShaper(softClipCurve, 4096).toDestination();
+    const headroom = new Tone.Gain(1 / SOFT_CLIP_HEADROOM).connect(softClipper);
+    const limiter = new Tone.Limiter(-3).connect(headroom);
+    const master = new Tone.Gain(Tone.dbToGain(-4)).connect(limiter);
+    const rack = new DjRack(master);
     const reverb = new Tone.Reverb({ decay: 4, wet: 0.3 }).connect(rack.input);
     const delay = new Tone.FeedbackDelay({ delayTime: '8n.', feedback: 0.4, wet: 0.3 }).connect(reverb);
     const filter = new Tone.Filter({ type: 'lowpass', frequency: 2000, Q: 1 }).connect(delay);
