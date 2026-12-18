@@ -656,11 +656,12 @@ la main soit près ou loin de la caméra.
 - La pince a une **hystérésis** : on y entre sous 0,35 mais on n'en sort qu'au-dessus de 0,55,
   pour qu'elle ne clignote pas quand les doigts tremblent autour du seuil.
 - Le poing doit **tenir 4 images** avant de se déclencher (pas de faux départs).
-- La sirène : une main compte comme **levée** si son poignet est dans la moitié haute de l'image
-  et qu'elle pointe vers le haut. Bras en l'air, MediaPipe perd souvent une main pendant une image :
-  la sirène part donc si les deux mains sont levées sur **5 des 8 dernières images**, et s'arrête
-  après 8 images de suite sans elles. Au départ, il fallait les poignets dans le tiers haut et
-  4 images parfaites de suite : les mains sortaient du cadre et la sirène ne partait presque jamais.
+- La sirène part dès que **deux mains sont à l'image**, à n'importe quelle hauteur. MediaPipe perd
+  parfois une main pendant une image : il suffit de **3 images sur les 6 dernières** pour la lancer,
+  et il faut 8 images de suite avec moins de deux mains pour l'arrêter. Au départ, il fallait lever
+  les poignets dans le tiers haut de l'image : les mains sortaient du cadre, la sirène ne partait
+  presque jamais, et le curseur cliquait au passage dans la barre du haut.
+- Avec deux mains à l'image (ou pendant la sirène), le **curseur est coupé** : ce n'est pas un pointage.
 - La position de la pince est **lissée** (moyenne glissante) pour que le filtre ne tremble pas.
 
 **Les gestes :**
@@ -668,7 +669,7 @@ la main soit près ou loin de la caméra.
 |---|---|
 | 🤏 Pincer et déplacer | pad XY : gauche/droite = filtre DJ, bas/haut = écho. On relâche, tout revient. |
 | ✊ Fermer le poing | coupe kick et basse. On rouvre la main : drop. |
-| 🙌 Lever les deux mains | sirène, mains à hauteur de tête, doigts vers le haut. |
+| 🙌 Montrer les deux mains | sirène, tant que les deux sont à l'image. |
 
 Chaque geste peut être désactivé dans le panneau. **Vie privée** : l'image est analysée
 sur l'ordinateur, elle n'est envoyée nulle part.
@@ -785,7 +786,7 @@ inscription, email en double (409), mauvais mot de passe (401), création, liste
 suppression, et **isolation** : un second compte ne voit pas, ne modifie pas et ne supprime pas
 la composition du premier (404). Le mot de passe est bien stocké sous forme de hash bcrypt.
 
-**Frontend : `npm test`, 57 tests Vitest, sans backend.**
+**Frontend : `npm test`, 56 tests Vitest, sans backend.**
 - `music-theory.spec.ts` : la 440 Hz, degrés → MIDI, passage d'octave, gammes pentatoniques, accord de do majeur.
 - `pattern-tools.spec.ts` : les mutations, avec un hasard contrôlé (`fakeRandom`).
 - `hand-pointer.spec.ts` : position du curseur à l'écran (miroir, vidéo plus haute que l'écran avec bords coupés), valeur d'un curseur selon la position de la main, agrandissement des mouvements, et aimant vers le bouton le plus proche.
