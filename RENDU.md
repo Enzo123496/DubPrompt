@@ -538,6 +538,9 @@ au centre les deux sont grands ouverts. Les fréquences suivent une échelle en 
     une saturation, un filtre qui s'ouvre quand elle monte, un chorus, une réverb de 7 s et
     un élargisseur stéréo. Un seul `Signal` de hauteur pilote tous les oscillateurs : on le
     fait glisser, et tout suit.
+    Les oscillateurs des sirènes ne tournent que quand on les tient (et quelques secondes après,
+    le temps que le son s'éteigne). Avant, ils tournaient en silence dès le Play : ce calcul
+    inutile, dont une réverb de 7 s, faisait grésiller la musique sur les appareils moins puissants qu'un Mac.
   - **Dub** : un oscillateur dont la hauteur est balancée par un LFO, qui monte et accélère
     tant qu'on la tient. Elle part aussi dans l'écho, comme dans les sound systems.
 - **Pad XY** : X pilote le filtre DJ, Y l'echo throw. Au relâchement, tout revient.

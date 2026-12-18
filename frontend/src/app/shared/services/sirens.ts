@@ -8,6 +8,41 @@ export interface Siren {
 
 export type SirenType = 'festival' | 'dub';
 
+/** Ce qu'on démarre et arrête : oscillateurs, LFO, chorus. */
+interface Startable {
+  start(time?: number): unknown;
+  stop(time?: number): unknown;
+}
+
+/**
+ * Les oscillateurs d'une sirène ne tournent que quand elle sert. Avant, ils tournaient
+ * en permanence dès le Play, en silence : ce calcul inutile (dont une réverb de 7 s)
+ * surchargeait les appareils moins puissants qu'un Mac, et toute la musique grésillait.
+ */
+class Sleeper {
+  private running = false;
+  private timer?: ReturnType<typeof setTimeout>;
+
+  constructor(private readonly parts: Startable[]) {}
+
+  /** Démarre tout (si ce n'est pas déjà fait) et annule un arrêt prévu. */
+  wake(time: number): void {
+    clearTimeout(this.timer);
+    if (this.running) return;
+    this.parts.forEach((part) => part.start(time));
+    this.running = true;
+  }
+
+  /** Arrête tout une fois la queue du son terminée. */
+  sleepAfter(seconds: number): void {
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => {
+      this.parts.forEach((part) => part.stop());
+      this.running = false;
+    }, seconds * 1000);
+  }
+}
+
 /**
  * Sirène de festival, façon sirène d'alerte géante qu'on entend avant un drop sur une main stage.
  *
@@ -24,6 +59,7 @@ export type SirenType = 'festival' | 'dub';
 export class FestivalSiren implements Siren {
   private readonly pitch = new Tone.Signal({ value: 150, units: 'frequency' });
   private readonly gate = new Tone.AmplitudeEnvelope({ attack: 0.35, decay: 0.01, sustain: 1, release: 2.8 });
+  private readonly sleeper: Sleeper;
 
   constructor(output: Tone.InputNode) {
     const saw = new Tone.FatOscillator({ type: 'sawtooth', count: 5, spread: 45, volume: -14 });
@@ -36,7 +72,7 @@ export class FestivalSiren implements Siren {
     this.pitch.connect(new Tone.Multiply(0.5).connect(sub.frequency));
 
     // Vibrato : ± 25 centièmes de demi-ton, 5,5 fois par seconde.
-    const vibrato = new Tone.LFO({ frequency: 5.5, min: -25, max: 25 }).start();
+    const vibrato = new Tone.LFO({ frequency: 5.5, min: -25, max: 25 });
     vibrato.connect(saw.detune);
     vibrato.connect(square.detune);
 
@@ -45,7 +81,7 @@ export class FestivalSiren implements Siren {
     this.pitch.connect(new Tone.Multiply(4).connect(filter.frequency));
 
     const drive = new Tone.Distortion({ distortion: 0.3, oversample: '2x', wet: 0.35 });
-    const chorus = new Tone.Chorus({ frequency: 1.5, delayTime: 4, depth: 0.7, wet: 0.5 }).start();
+    const chorus = new Tone.Chorus({ frequency: 1.5, delayTime: 4, depth: 0.7, wet: 0.5 });
     const reverb = new Tone.Reverb({ decay: 7, preDelay: 0.04, wet: 0.45 });
     const widener = new Tone.StereoWidener(0.7);
 
@@ -54,13 +90,12 @@ export class FestivalSiren implements Siren {
     sub.connect(this.gate);
     this.gate.chain(drive, filter, chorus, reverb, widener, output);
 
-    saw.start();
-    square.start();
-    sub.start();
+    this.sleeper = new Sleeper([saw, square, sub, vibrato, chorus]);
   }
 
   start(): void {
     const now = Tone.now();
+    this.sleeper.wake(now);
     // On repart de la hauteur actuelle : relancée pendant la descente, elle remonte sans à-coup.
     this.pitch.cancelAndHoldAtTime(now);
     this.pitch.exponentialRampToValueAtTime(880, now + 2.2);
@@ -72,6 +107,7 @@ export class FestivalSiren implements Siren {
     this.pitch.cancelAndHoldAtTime(now);
     this.pitch.exponentialRampToValueAtTime(140, now + 3);
     this.gate.triggerRelease(now);
+    this.sleeper.sleepAfter(3.5); // relâchement de 2,8 s, plus une marge
   }
 }
 
@@ -83,17 +119,19 @@ export class DubSiren implements Siren {
   private readonly gate = new Tone.AmplitudeEnvelope({ attack: 0.03, decay: 0.01, sustain: 1, release: 0.6 });
   private readonly osc = new Tone.Oscillator({ type: 'triangle', volume: -10 });
   private readonly lfo = new Tone.LFO({ frequency: 5, min: 420, max: 900, type: 'triangle' });
+  private readonly sleeper = new Sleeper([this.lfo, this.osc]);
 
   /** `echo` : la dub siren part aussi dans l'écho, c'est ce qui fait son son. */
   constructor(output: Tone.InputNode, echo: Tone.InputNode) {
-    this.lfo.connect(this.osc.frequency).start();
-    this.osc.connect(this.gate).start();
+    this.lfo.connect(this.osc.frequency);
+    this.osc.connect(this.gate);
     this.gate.connect(output);
     this.gate.connect(echo);
   }
 
   start(): void {
     const now = Tone.now();
+    this.sleeper.wake(now);
     this.osc.detune.cancelScheduledValues(now);
     this.osc.detune.setValueAtTime(-500, now);
     this.osc.detune.linearRampToValueAtTime(700, now + 2);
@@ -105,5 +143,6 @@ export class DubSiren implements Siren {
 
   stop(): void {
     this.gate.triggerRelease(Tone.now());
+    this.sleeper.sleepAfter(1); // relâchement de 0,6 s, plus une marge
   }
 }
