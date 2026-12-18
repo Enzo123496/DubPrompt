@@ -655,7 +655,12 @@ la main soit près ou loin de la caméra.
 - **Poing** : aucun doigt tendu. **Pince** : bout du pouce et bout de l'index presque collés.
 - La pince a une **hystérésis** : on y entre sous 0,35 mais on n'en sort qu'au-dessus de 0,55,
   pour qu'elle ne clignote pas quand les doigts tremblent autour du seuil.
-- Le poing et la sirène doivent **tenir 4 images** avant de se déclencher (pas de faux départs).
+- Le poing doit **tenir 4 images** avant de se déclencher (pas de faux départs).
+- La sirène : une main compte comme **levée** si son poignet est dans la moitié haute de l'image
+  et qu'elle pointe vers le haut. Bras en l'air, MediaPipe perd souvent une main pendant une image :
+  la sirène part donc si les deux mains sont levées sur **5 des 8 dernières images**, et s'arrête
+  après 8 images de suite sans elles. Au départ, il fallait les poignets dans le tiers haut et
+  4 images parfaites de suite : les mains sortaient du cadre et la sirène ne partait presque jamais.
 - La position de la pince est **lissée** (moyenne glissante) pour que le filtre ne tremble pas.
 
 **Les gestes :**
@@ -663,7 +668,7 @@ la main soit près ou loin de la caméra.
 |---|---|
 | 🤏 Pincer et déplacer | pad XY : gauche/droite = filtre DJ, bas/haut = écho. On relâche, tout revient. |
 | ✊ Fermer le poing | coupe kick et basse. On rouvre la main : drop. |
-| 🙌 Lever les deux mains | sirène, tant qu'elles restent en haut de l'image. |
+| 🙌 Lever les deux mains | sirène, mains à hauteur de tête, doigts vers le haut. |
 
 Chaque geste peut être désactivé dans le panneau. **Vie privée** : l'image est analysée
 sur l'ordinateur, elle n'est envoyée nulle part.
@@ -780,7 +785,7 @@ inscription, email en double (409), mauvais mot de passe (401), création, liste
 suppression, et **isolation** : un second compte ne voit pas, ne modifie pas et ne supprime pas
 la composition du premier (404). Le mot de passe est bien stocké sous forme de hash bcrypt.
 
-**Frontend : `npm test`, 53 tests Vitest, sans backend.**
+**Frontend : `npm test`, 57 tests Vitest, sans backend.**
 - `music-theory.spec.ts` : la 440 Hz, degrés → MIDI, passage d'octave, gammes pentatoniques, accord de do majeur.
 - `pattern-tools.spec.ts` : les mutations, avec un hasard contrôlé (`fakeRandom`).
 - `hand-pointer.spec.ts` : position du curseur à l'écran (miroir, vidéo plus haute que l'écran avec bords coupés), valeur d'un curseur selon la position de la main, agrandissement des mouvements, et aimant vers le bouton le plus proche.

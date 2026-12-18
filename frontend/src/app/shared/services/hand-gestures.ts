@@ -54,6 +54,20 @@ export function classify(hand: Point[], wasPinching = false): HandPose {
   return 'other';
 }
 
+/** Hauteur du poignet (0 = haut de l'image) pour lancer la sirène, puis pour la garder. */
+const RAISED_ENTER = 0.55;
+const RAISED_EXIT = 0.65;
+
+/**
+ * Une main est levée si son poignet est dans la moitié haute de l'image et si elle pointe
+ * vers le haut (base du majeur au-dessus du poignet). Plus besoin de monter les mains au
+ * point qu'elles sortent du cadre, là où MediaPipe les perd. Hystérésis : une fois la sirène
+ * lancée, la limite descend un peu, pour qu'elle ne s'arrête pas si les bras fléchissent.
+ */
+export function isRaised(hand: Point[], wasRaised = false): boolean {
+  return hand[WRIST].y < (wasRaised ? RAISED_EXIT : RAISED_ENTER) && hand[MIDDLE_BASE].y < hand[WRIST].y;
+}
+
 /**
  * Le point de pince (entre le pouce et l'index), en coordonnées « miroir » :
  * l'image de la webcam est affichée comme dans un miroir, donc la gauche de l'écran
@@ -88,10 +102,19 @@ export interface HandState {
 const CONFIRM_FRAMES = 4;
 
 /**
+ * Sirène : bras en l'air, MediaPipe perd souvent une main pendant une image. On regarde donc
+ * les 8 dernières images : il en faut 5 avec les deux mains levées pour lancer la sirène,
+ * et 8 de suite sans elles pour l'arrêter.
+ */
+const SIREN_WINDOW = 8;
+const SIREN_START_FRAMES = 5;
+const SIREN_STOP_FRAMES = 8;
+
+/**
  * Traduit les mains détectées, image après image, en commandes :
  * - pince + déplacement → pad XY (gauche/droite = filtre, haut/bas = écho) ;
  * - poing fermé → coupe kick et basse tant qu'il reste fermé (on rouvre la main = drop) ;
- * - deux mains levées en haut de l'image → sirène.
+ * - deux mains levées (moitié haute de l'image, doigts vers le haut) → sirène.
  * Le poing et la sirène doivent tenir quelques images avant de partir (et avant de s'arrêter).
  * La position de la pince est lissée pour que les réglages ne tremblent pas.
  */
@@ -101,7 +124,8 @@ export class HandMapper {
   private fistFrames = 0;
   private noFistFrames = 0;
   private cut = false;
-  private sirenFrames = 0;
+  /** Les dernières images : true quand les deux mains étaient levées. */
+  private sirenHistory: boolean[] = [];
   private noSirenFrames = 0;
   private siren = false;
 
@@ -140,14 +164,15 @@ export class HandMapper {
       this.actions.cutEnd();
     }
 
-    // Deux mains levées (poignets dans le tiers haut de l'image) → sirène
-    const raised = enabled.siren && hands.length >= 2 && hands.every((hand) => hand[WRIST].y < 0.35);
-    this.sirenFrames = raised ? this.sirenFrames + 1 : 0;
+    // Deux mains levées → sirène (tolère les images où MediaPipe perd une main)
+    const raised = enabled.siren && hands.length >= 2 && hands.slice(0, 2).every((hand) => isRaised(hand, this.siren));
+    this.sirenHistory = [...this.sirenHistory, raised].slice(-SIREN_WINDOW);
     this.noSirenFrames = raised ? 0 : this.noSirenFrames + 1;
-    if (!this.siren && this.sirenFrames >= CONFIRM_FRAMES) {
+    const raisedFrames = this.sirenHistory.filter(Boolean).length;
+    if (!this.siren && raisedFrames >= SIREN_START_FRAMES) {
       this.siren = true;
       this.actions.sirenStart();
-    } else if (this.siren && this.noSirenFrames >= CONFIRM_FRAMES) {
+    } else if (this.siren && this.noSirenFrames >= SIREN_STOP_FRAMES) {
       this.siren = false;
       this.actions.sirenStop();
     }
@@ -162,6 +187,7 @@ export class HandMapper {
     if (this.siren) this.actions.sirenStop();
     this.grab = null;
     this.cut = this.siren = false;
-    this.fistFrames = this.sirenFrames = 0;
+    this.fistFrames = this.noSirenFrames = 0;
+    this.sirenHistory = [];
   }
 }
