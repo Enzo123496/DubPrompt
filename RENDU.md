@@ -656,11 +656,13 @@ la main soit près ou loin de la caméra.
 - La pince a une **hystérésis** : on y entre sous 0,35 mais on n'en sort qu'au-dessus de 0,55,
   pour qu'elle ne clignote pas quand les doigts tremblent autour du seuil.
 - Le poing doit **tenir 4 images** avant de se déclencher (pas de faux départs).
-- La sirène part dès que **deux mains sont à l'image**, à n'importe quelle hauteur. MediaPipe perd
-  parfois une main pendant une image : il suffit de **3 images sur les 6 dernières** pour la lancer,
-  et il faut 8 images de suite avec moins de deux mains pour l'arrêter. Au départ, il fallait lever
-  les poignets dans le tiers haut de l'image : les mains sortaient du cadre, la sirène ne partait
-  presque jamais, et le curseur cliquait au passage dans la barre du haut.
+- La sirène part quand **les deux index pointent vers le haut** ☝️☝️ : sur chaque main, index tendu,
+  majeur, annulaire et auriculaire repliés, et le bout de l'index au-dessus de sa base (`isPointingUp`).
+  La hauteur des mains et le pouce n'ont pas d'importance. MediaPipe perd parfois une main pendant une
+  image : il suffit de **3 images sur les 6 dernières** pour la lancer, et il faut 8 images de suite
+  sans le geste pour l'arrêter. Au départ, il fallait lever les poignets dans le tiers haut de l'image :
+  les mains sortaient du cadre, la sirène ne partait presque jamais, et le curseur cliquait au passage
+  dans la barre du haut.
 - Avec deux mains à l'image (ou pendant la sirène), le **curseur est coupé** : ce n'est pas un pointage.
 - **Signe 🤙** : auriculaire tendu ; index, majeur et annulaire repliés (on teste chaque doigt séparément) ;
   pouce écarté, c'est-à-dire son bout loin de la base de l'index (plus de 0,6 fois la taille de la main).
@@ -676,7 +678,7 @@ la main soit près ou loin de la caméra.
 |---|---|
 | 🤏 Pincer et déplacer | pad XY : gauche/droite = filtre DJ, bas/haut = écho. On relâche, tout revient. |
 | ✊ Fermer le poing | coupe kick et basse. On rouvre la main : drop. |
-| 🙌 Montrer les deux mains | sirène, tant que les deux sont à l'image. |
+| ☝️☝️ Pointer les deux index vers le haut | sirène, tant que les deux index pointent vers le haut. |
 | 🤙 Faire le signe 🤙 (pouce et petit doigt levés, façon Griezmann) | montée tenue tant qu'on garde le signe ; on enlève la main → drop. |
 
 Chaque geste peut être désactivé dans le panneau. **Vie privée** : l'image est analysée
@@ -794,7 +796,7 @@ inscription, email en double (409), mauvais mot de passe (401), création, liste
 suppression, et **isolation** : un second compte ne voit pas, ne modifie pas et ne supprime pas
 la composition du premier (404). Le mot de passe est bien stocké sous forme de hash bcrypt.
 
-**Frontend : `npm test`, 61 tests Vitest, sans backend.**
+**Frontend : `npm test`, 62 tests Vitest, sans backend.**
 - `music-theory.spec.ts` : la 440 Hz, degrés → MIDI, passage d'octave, gammes pentatoniques, accord de do majeur.
 - `pattern-tools.spec.ts` : les mutations, avec un hasard contrôlé (`fakeRandom`).
 - `hand-pointer.spec.ts` : position du curseur à l'écran (miroir, vidéo plus haute que l'écran avec bords coupés), valeur d'un curseur selon la position de la main, agrandissement des mouvements, et aimant vers le bouton le plus proche.

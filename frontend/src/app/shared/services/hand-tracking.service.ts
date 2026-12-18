@@ -215,7 +215,7 @@ export class HandTrackingService {
    */
   private updatePointer(): void {
     const hand = this.hands[0];
-    // Deux mains (ou sirène en cours) : c'est le geste de la sirène, pas un pointage.
+    // Deux mains (geste de la sirène possible) ou sirène en cours : ce n'est pas un pointage.
     // Sans ça, lever les mains faisait cliquer des boutons de la barre du haut.
     const sirenGesture = this.hands.length >= 2 || this.state().siren;
     if (!this.stageMode.active() || !hand || sirenGesture || !this.video.videoWidth) {

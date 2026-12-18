@@ -1,10 +1,10 @@
-import { classify, extendedFingers, HandActions, HandMapper, isShaka, pinchPoint, pinchRatio, Point } from './hand-gestures';
+import { classify, extendedFingers, HandActions, HandMapper, isPointingUp, isShaka, pinchPoint, pinchRatio, Point } from './hand-gestures';
 
 /**
  * Mains de test, en coordonnées d'image (y vers le bas). Le poignet est en bas,
  * les bases des doigts au-dessus ; seuls les bouts et les articulations changent.
  */
-function hand(tips: 'open' | 'fist' | 'pinch' | 'shaka' | 'horns' | 'pinkyOnly', shiftY = 0): Point[] {
+function hand(tips: 'open' | 'fist' | 'pinch' | 'shaka' | 'horns' | 'pinkyOnly' | 'point', shiftY = 0): Point[] {
   const p = (x: number, y: number) => ({ x, y: y + shiftY });
   const points: Point[] = Array.from({ length: 21 }, () => p(0.5, 0.9));
   points[0] = p(0.5, 0.9); // poignet
@@ -43,6 +43,14 @@ function hand(tips: 'open' | 'fist' | 'pinch' | 'shaka' | 'horns' | 'pinkyOnly',
     points[8] = p(0.42, 0.78);
   }
   if (tips === 'shaka') points[4] = p(0.22, 0.68); // pouce écarté sur le côté
+  if (tips === 'point') {
+    // index seul tendu vers le haut : majeur, annulaire et auriculaire repliés, pouce rentré
+    for (const [joint, tip, x] of [[10, 12, 0.5], [14, 16, 0.57], [18, 20, 0.63]] as const) {
+      points[joint] = p(x, 0.66);
+      points[tip] = p(x, 0.78);
+    }
+    points[4] = p(0.52, 0.74);
+  }
   return points;
 }
 
@@ -103,41 +111,52 @@ describe('hand-gestures', () => {
     expect(calls).toEqual(['cutStart', 'cutEnd']);
   });
 
-  it('lance la sirène dès que deux mains sont à l image, à n importe quelle hauteur', () => {
+  it('reconnaît l index pointé vers le haut, et pas les gestes qui lui ressemblent', () => {
+    expect(isPointingUp(hand('point'))).toBe(true);
+    expect(classify(hand('point'))).toBe('point');
+    expect(isPointingUp(hand('point').map((p) => ({ x: p.x, y: 1 - p.y })))).toBe(false); // index vers le bas
+    expect(isPointingUp(hand('open'))).toBe(false);
+    expect(isPointingUp(hand('fist'))).toBe(false);
+    expect(isPointingUp(hand('shaka'))).toBe(false);
+  });
+
+  it('lance la sirène quand les deux index pointent vers le haut', () => {
     const { calls, actions } = recorder();
     const mapper = new HandMapper(actions);
-    const two = () => [hand('open'), hand('open')]; // mains en bas de l'image
-    for (let i = 0; i < 2; i++) mapper.update(two());
+    const both = () => [hand('point'), hand('point')];
+    for (let i = 0; i < 2; i++) mapper.update(both());
     expect(calls).toEqual([]); // une image parasite ne suffit pas
-    mapper.update(two());
+    mapper.update(both());
     expect(calls).toEqual(['sirenStart']);
     mapper.releaseAll();
     expect(calls).toEqual(['sirenStart', 'sirenStop']);
   });
 
-  it('ne lance pas la sirène avec une seule main', () => {
+  it('ne lance pas la sirène avec deux mains ouvertes, ni avec un seul index', () => {
     const { calls, actions } = recorder();
     const mapper = new HandMapper(actions);
-    for (let i = 0; i < 10; i++) mapper.update([hand('open', -0.6)]);
+    for (let i = 0; i < 10; i++) mapper.update([hand('open'), hand('open')]);
+    for (let i = 0; i < 10; i++) mapper.update([hand('point'), hand('open')]);
+    for (let i = 0; i < 10; i++) mapper.update([hand('point')]);
     expect(calls).toEqual([]);
   });
 
   it('lance la sirène même si MediaPipe perd une main de temps en temps', () => {
     const { calls, actions } = recorder();
     const mapper = new HandMapper(actions);
-    const two = () => [hand('open'), hand('open')];
-    const one = () => [hand('open')];
-    for (const frame of [two, one, two, one, two]) mapper.update(frame());
+    const both = () => [hand('point'), hand('point')];
+    const one = () => [hand('point')];
+    for (const frame of [both, one, both, one, both]) mapper.update(frame());
     expect(calls).toEqual(['sirenStart']);
   });
 
   it('garde la sirène pendant quelques images ratées, puis l arrête', () => {
     const { calls, actions } = recorder();
     const mapper = new HandMapper(actions);
-    for (let i = 0; i < 3; i++) mapper.update([hand('open'), hand('open')]);
-    for (let i = 0; i < 7; i++) mapper.update([hand('open')]);
+    for (let i = 0; i < 3; i++) mapper.update([hand('point'), hand('point')]);
+    for (let i = 0; i < 7; i++) mapper.update([hand('point')]);
     expect(calls).toEqual(['sirenStart']);
-    mapper.update([]);
+    mapper.update([hand('open'), hand('open')]);
     expect(calls).toEqual(['sirenStart', 'sirenStop']);
   });
 

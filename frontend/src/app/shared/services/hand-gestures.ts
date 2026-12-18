@@ -10,7 +10,7 @@ export interface Point {
   y: number;
 }
 
-export type HandPose = 'pinch' | 'fist' | 'open' | 'shaka' | 'other';
+export type HandPose = 'pinch' | 'fist' | 'open' | 'shaka' | 'point' | 'other';
 
 const WRIST = 0;
 const THUMB_TIP = 4;
@@ -62,12 +62,22 @@ export function pinchRatio(hand: Point[]): number {
  * sous 0,35 mais on n'en sort qu'au-dessus de 0,55, pour qu'elle ne clignote pas
  * quand les doigts tremblent autour du seuil.
  */
+/**
+ * L'index pointé vers le haut ☝️ : index tendu, majeur, annulaire et auriculaire repliés,
+ * et le bout de l'index au-dessus de sa base (y vers le bas dans l'image). Le pouce est libre.
+ */
+export function isPointingUp(hand: Point[]): boolean {
+  const [index, middle, ring, pinky] = FINGERS.map((finger) => isExtended(hand, finger));
+  return index && !middle && !ring && !pinky && hand[INDEX_TIP].y < hand[INDEX_BASE].y;
+}
+
 export function classify(hand: Point[], wasPinching = false): HandPose {
   const extended = extendedFingers(hand);
   if (extended === 0) return 'fist';
   if (pinchRatio(hand) < (wasPinching ? 0.55 : 0.35)) return 'pinch';
   if (extended === 4) return 'open';
   if (isShaka(hand)) return 'shaka';
+  if (isPointingUp(hand)) return 'point';
   return 'other';
 }
 
@@ -111,9 +121,9 @@ export interface HandState {
 const CONFIRM_FRAMES = 4;
 
 /**
- * Sirène : deux mains à l'image, à n'importe quelle hauteur. MediaPipe perd parfois une main
- * pendant une image : on regarde donc les 6 dernières images, il en faut 3 avec deux mains
- * pour lancer la sirène (~0,1 s), et 8 de suite avec moins de deux mains pour l'arrêter.
+ * Sirène : deux mains à l'image, chacune l'index pointé vers le haut ☝️☝️. MediaPipe perd
+ * parfois une main pendant une image : on regarde donc les 6 dernières images, il en faut 3
+ * avec le geste pour lancer la sirène (~0,1 s), et 8 de suite sans lui pour l'arrêter.
  */
 const SIREN_WINDOW = 6;
 const SIREN_START_FRAMES = 3;
@@ -123,7 +133,7 @@ const SIREN_STOP_FRAMES = 8;
  * Traduit les mains détectées, image après image, en commandes :
  * - pince + déplacement → pad XY (gauche/droite = filtre, haut/bas = écho) ;
  * - poing fermé → coupe kick et basse tant qu'il reste fermé (on rouvre la main = drop) ;
- * - deux mains à l'image (n'importe quelle hauteur) → sirène ;
+ * - les deux index pointés vers le haut ☝️☝️ → sirène ;
  * - signe 🤙 (pouce et auriculaire levés) → montée tenue ; on enlève la main → drop.
  * Le poing et la sirène doivent tenir quelques images avant de partir (et avant de s'arrêter).
  * La position de la pince est lissée pour que les réglages ne tremblent pas.
@@ -134,7 +144,7 @@ export class HandMapper {
   private fistFrames = 0;
   private noFistFrames = 0;
   private cut = false;
-  /** Les dernières images : true quand deux mains étaient à l'image. */
+  /** Les dernières images : true quand les deux index pointaient vers le haut. */
   private sirenHistory: boolean[] = [];
   private noSirenFrames = 0;
   private siren = false;
@@ -178,12 +188,12 @@ export class HandMapper {
       this.actions.cutEnd();
     }
 
-    // Deux mains à l'image → sirène (tolère les images où MediaPipe perd une main)
-    const twoHands = enabled.siren && hands.length >= 2;
-    this.sirenHistory = [...this.sirenHistory, twoHands].slice(-SIREN_WINDOW);
-    this.noSirenFrames = twoHands ? 0 : this.noSirenFrames + 1;
-    const twoHandFrames = this.sirenHistory.filter(Boolean).length;
-    if (!this.siren && twoHandFrames >= SIREN_START_FRAMES) {
+    // Les deux index vers le haut → sirène (tolère les images où MediaPipe perd une main)
+    const bothPointing = enabled.siren && poses.length >= 2 && poses[0] === 'point' && poses[1] === 'point';
+    this.sirenHistory = [...this.sirenHistory, bothPointing].slice(-SIREN_WINDOW);
+    this.noSirenFrames = bothPointing ? 0 : this.noSirenFrames + 1;
+    const pointingFrames = this.sirenHistory.filter(Boolean).length;
+    if (!this.siren && pointingFrames >= SIREN_START_FRAMES) {
       this.siren = true;
       this.actions.sirenStart();
     } else if (this.siren && this.noSirenFrames >= SIREN_STOP_FRAMES) {
